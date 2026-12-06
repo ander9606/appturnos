@@ -52,9 +52,9 @@ export function CargoModal({ visible, cargos, usedIds, onSelect, onClose }: Prop
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      {/* Igual que los modales de horarios (CrearRegistroModal): el teclado encoge el contenedor
-          y la hoja queda por encima en vez de quedar tapada. */}
-      <KeyboardAvoidingView behavior="height" className="flex-1 bg-black/40 justify-end">
+      {/* "padding" en ambas plataformas: con "height" el teclado no empuja nada dentro de un Modal
+          transparente en Android (mismo caso que BonoModal/DescuentoModal, #205). */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1 bg-black/40 justify-end">
         <View className="bg-background rounded-t-3xl" style={{ maxHeight: '75%' }}>
           <View className="flex-row items-center justify-between px-5 pt-5 pb-3">
             <Text className="text-base font-bold text-foreground">Seleccionar rol</Text>
