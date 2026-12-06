@@ -2,6 +2,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Text, TextInput } from '@/components/ui/Text';
 import { COLORS } from '@/lib/designTokens';
+import { useHojaConTeclado, comportamientoTeclado } from '@/lib/useHojaConTeclado';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function TrabajadorPickerModal({ visible, seleccionados, onConfirm, onClose, paraQuien }: Props) {
+  const { contenedor, hoja } = useHojaConTeclado(0.8);
   const [search, setSearch] = useState('');
   const [elegidos, setElegidos] = useState<DestinatarioInput[]>(seleccionados);
 
@@ -68,10 +70,10 @@ export function TrabajadorPickerModal({ visible, seleccionados, onConfirm, onClo
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      {/* "padding" en ambas plataformas: con "height" el teclado no empuja nada dentro de un Modal
-          transparente en Android (mismo caso que BonoModal/DescuentoModal, #205). */}
-      <KeyboardAvoidingView behavior="padding" className="flex-1 bg-black/40 justify-end">
-        <View className="bg-background rounded-t-3xl" style={{ maxHeight: '80%' }}>
+      {/* iOS: KeyboardAvoidingView. Android (borde a borde): hoja anclada arriba y limitada a lo que
+          queda sobre el teclado; ver lib/useHojaConTeclado. */}
+      <KeyboardAvoidingView behavior={comportamientoTeclado} className="flex-1 bg-black/40" style={contenedor}>
+        <View className="bg-background rounded-t-3xl" style={hoja}>
           <View className="flex-row items-center justify-between px-5 pt-5 pb-3">
             <Text className="text-base font-bold text-foreground">Elegir personas</Text>
             <TouchableOpacity onPress={onClose}>
