@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Keyboard, Platform, useWindowDimensions, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 /**
  * Estilos para una hoja inferior (bottom sheet) dentro de un <Modal transparent> con campos de texto.
@@ -19,7 +19,8 @@ export const comportamientoTeclado = Platform.OS === 'ios' ? 'padding' : undefin
 export function useHojaConTeclado(fraccionMax: number): { contenedor: ViewStyle; hoja: ViewStyle } {
   const [teclado, setTeclado] = useState(0);
   const { height: alto } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  // Contexto directo (no useSafeAreaInsets): sin SafeAreaProvider, p. ej. en pruebas, no lanza; asume 0.
+  const insets = useContext(SafeAreaInsetsContext) ?? { top: 0 };
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;

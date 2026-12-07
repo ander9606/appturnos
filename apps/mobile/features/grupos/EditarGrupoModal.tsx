@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Modal, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { View, Modal, ScrollView, KeyboardAvoidingView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ApiError } from '@api-client';
 import type { GrupoTurno } from '@api-client';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { showAlert } from '@/lib/alertDialog';
 import { showToast } from '@/lib/toast';
 import { COLORS } from '@/lib/designTokens';
+import { useHojaConTeclado, comportamientoTeclado } from '@/lib/useHojaConTeclado';
 import { LugarInput } from '@/features/turnos/crear/LugarInput';
 import { LugarAlias } from '@/features/turnos/crear/LugarAlias';
 import { useActualizarGrupo } from './useGrupos';
@@ -25,6 +26,7 @@ type Props = {
 
 /** Editar un grupo: nombre, descripción y el lugar por defecto de sus turnos nuevos (con su nombre corto). */
 export function EditarGrupoModal({ visible, grupo, etiqueta, onClose }: Props) {
+  const { contenedor, hoja } = useHojaConTeclado(0.9);
   const actualizar = useActualizarGrupo();
   const [f, setF] = useState(() => formularioDeGrupo(grupo));
   const [errorNombre, setErrorNombre] = useState<string | undefined>();
@@ -62,8 +64,8 @@ export function EditarGrupoModal({ visible, grupo, etiqueta, onClose }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-black/40 justify-end">
-        <View className="bg-background rounded-t-3xl" style={{ maxHeight: '90%' }}>
+      <KeyboardAvoidingView behavior={comportamientoTeclado} className="flex-1 bg-black/40" style={contenedor}>
+        <View className="bg-background rounded-t-3xl" style={hoja}>
           <View className="flex-row items-center justify-between px-5 pt-5 pb-3">
             <Text className="text-base font-bold text-foreground">{`Editar ${etiqueta}`}</Text>
             <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar">

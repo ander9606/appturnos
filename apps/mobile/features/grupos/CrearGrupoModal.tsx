@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Modal, ScrollView, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { View, Modal, ScrollView, KeyboardAvoidingView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ApiError, gruposTurnoApi } from '@api-client';
 import type { GrupoTurno } from '@api-client';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { showAlert } from '@/lib/alertDialog';
 import { COLORS } from '@/lib/designTokens';
+import { useHojaConTeclado, comportamientoTeclado } from '@/lib/useHojaConTeclado';
 import { LugarInput } from '@/features/turnos/crear/LugarInput';
 import { LugarAlias } from '@/features/turnos/crear/LugarAlias';
 import { useCrearGrupo } from './useGrupos';
@@ -23,6 +24,7 @@ type Props = {
 
 /** Crear un grupo desde el formulario del turno: solo el nombre es obligatorio. */
 export function CrearGrupoModal({ visible, etiqueta, onCreado, onClose }: Props) {
+  const { contenedor, hoja } = useHojaConTeclado(0.9);
   const crear = useCrearGrupo();
   const [nombre, setNombre] = useState('');
   const [lugar, setLugar] = useState('');
@@ -80,8 +82,8 @@ export function CrearGrupoModal({ visible, etiqueta, onCreado, onClose }: Props)
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={cerrar}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-black/40 justify-end">
-        <View className="bg-background rounded-t-3xl" style={{ maxHeight: '90%' }}>
+      <KeyboardAvoidingView behavior={comportamientoTeclado} className="flex-1 bg-black/40" style={contenedor}>
+        <View className="bg-background rounded-t-3xl" style={hoja}>
           <View className="flex-row items-center justify-between px-5 pt-5 pb-3">
             <Text className="text-base font-bold text-foreground">{`Crear ${etiqueta}`}</Text>
             <TouchableOpacity onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
