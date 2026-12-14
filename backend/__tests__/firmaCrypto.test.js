@@ -37,7 +37,8 @@ describe('firmaCrypto', () => {
   test('cifrado corrupto/manipulado no se descifra silenciosamente — se devuelve tal cual', () => {
     const cifrado = cifrar('firma real');
     const [iv, tag, datos] = cifrado.split(':');
-    const manipulado = `${iv}:${tag}:${datos.slice(0, -2)}00`; // últimos bytes cambiados
+    // Último carácter hex SIEMPRE distinto del original (poner "00" fijo no cambiaba nada 1 de cada 256 veces).
+    const manipulado = `${iv}:${tag}:${datos.slice(0, -1)}${datos.endsWith('0') ? '1' : '0'}`;
     expect(descifrar(manipulado)).toBe(manipulado); // GCM detecta la manipulación y falla el auth tag
   });
 
