@@ -161,6 +161,24 @@ const CompensatoriosModel = {
     return res.affectedRows;
   },
 
+  /** Compensatorio generado por un registro (hay a lo sumo uno por empresa + registro). */
+  async obtenerPorRegistroOrigen(empresaId, registroId) {
+    const [filas] = await pool.query(
+      'SELECT * FROM descansos_compensatorios WHERE origen_registro_id = ? AND empresa_id = ? LIMIT 1',
+      [registroId, empresaId]
+    );
+    return filas[0] || null;
+  },
+
+  /** Borra un compensatorio solo si sigue pendiente (nunca uno ya asignado/tomado). */
+  async eliminarPendiente(empresaId, id) {
+    const [res] = await pool.query(
+      "DELETE FROM descansos_compensatorios WHERE id = ? AND empresa_id = ? AND estado = 'pendiente'",
+      [id, empresaId]
+    );
+    return res.affectedRows;
+  },
+
   /** Marca como tomado (cuando se registra ese día como compensatorio en registros_diarios). */
   async marcarTomado(empresaId, id) {
     await pool.query(

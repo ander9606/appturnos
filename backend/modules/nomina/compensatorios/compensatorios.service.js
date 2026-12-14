@@ -268,6 +268,24 @@ const CompensatoriosService = {
   },
 
   /**
+   * Un registro que se corrige a un día NO trabajado (descanso, ausencia, etc.) ya no justifica el
+   * compensatorio que había generado: se borra. Si ese descanso ya tiene fecha (asignado/tomado) no se
+   * toca y se rechaza con 409 — primero hay que liberarlo/reasignarlo. Idempotente: sin compensatorio, no hace nada.
+   * Se llama ANTES de guardar el registro, para que un rechazo no deje el registro a medias.
+   */
+  async validarRetiroPorRegistro(empresaId, registroId) {
+    const comp = await CompensatoriosModel.obtenerPorRegistroOrigen(empresaId, registroId);
+    if (comp && comp.estado !== 'pendiente') {
+      throw new AppError('Este domingo/festivo ya tiene un compensatorio con fecha asignada. Reasígnalo o libéralo antes de marcar el día como no trabajado.', 409);
+    }
+    return comp;
+  },
+
+  async retirarPorRegistro(empresaId, comp) {
+    if (comp) await CompensatoriosModel.eliminarPendiente(empresaId, comp.id);
+  },
+
+  /**
    * Un día que era 'compensatorio' deja de serlo (se corrigió a otro tipo): su descanso vuelve a quedar
    * pendiente y sin fecha, para que el trabajador no pierda el día. Devuelve el descanso liberado o null
    * (un día marcado antes de esta regla puede no tener ninguno ligado).
