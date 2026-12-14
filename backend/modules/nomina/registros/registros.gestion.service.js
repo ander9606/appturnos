@@ -420,6 +420,11 @@ const RegistrosGestionService = {
       ? await CompensatoriosService.elegirPendienteParaDia(empresaId, registro.trabajador_id, registro.fecha, datos.compensatorio_id)
       : null;
 
+    // Día no trabajado: el compensatorio que generó este registro (si lo hay) ya no aplica.
+    const compObsoleto = tipoDiaEfectivo !== 'ordinario'
+      ? await CompensatoriosService.validarRetiroPorRegistro(empresaId, id)
+      : null;
+
     await RegistrosModel.actualizar(empresaId, id, {
       ...camposSesiones,
       hora_entrada: horaEntrada || null,
@@ -435,6 +440,7 @@ const RegistrosGestionService = {
     // ponytail: si consumirParaDia falla por una carrera (otro gestor tomó ese descanso a la vez) el registro
     // ya quedó actualizado; el error llega al gestor, que lo reintenta — upgrade path: transacción única.
     if (compATomar) await CompensatoriosService.consumirParaDia(empresaId, usuario.sub, compATomar, registro.fecha);
+    await CompensatoriosService.retirarPorRegistro(empresaId, compObsoleto);
     // Un día que deja de ser compensatorio devuelve su descanso a «pendiente».
     if (eraCompensatorio && !seraCompensatorio) {
       await CompensatoriosService.liberarDia(empresaId, registro.trabajador_id, registro.fecha);
