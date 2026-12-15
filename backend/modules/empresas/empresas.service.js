@@ -17,13 +17,13 @@ async function tieneIntegracionLogiq360Activa(empresaId) {
 const EmpresasService = {
   async directorio({ busqueda, ciudad, page, limit }) {
     const offset = (page - 1) * limit;
-    const { data, total } = await EmpresasModel.listarDirectorio({
+    const { data, total, ciudades } = await EmpresasModel.listarDirectorio({
       busqueda: busqueda || null,
       ciudad: ciudad || null,
       limit,
       offset,
     });
-    return { data, pagination: { page, limit, total } };
+    return { data, pagination: { page, limit, total }, ciudades };
   },
 
   async detalle(empresaId) {

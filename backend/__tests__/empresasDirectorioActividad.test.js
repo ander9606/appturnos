@@ -21,11 +21,13 @@ describe('EmpresasModel.listarDirectorio — actividad reciente', () => {
       .mockResolvedValueOnce([[
         { empresa_id: 1, id: 10, nombre: 'Mesero', veces: 15 },
         { empresa_id: 1, id: 11, nombre: 'Cajero', veces: 9 },
-      ]]); // cargos frecuentes
+      ]]) // cargos frecuentes
+      .mockResolvedValueOnce([[{ ciudad: 'Bogotá' }, { ciudad: 'Cali' }]]); // ciudades del directorio
 
-    const { data } = await EmpresasModel.listarDirectorio({ limit: 20, offset: 0 });
+    const { data, ciudades } = await EmpresasModel.listarDirectorio({ limit: 20, offset: 0 });
 
     // 24 turnos en 12 semanas = 2/semana
+    expect(ciudades).toEqual(['Bogotá', 'Cali']);
     expect(data[0].turnos_promedio_semana).toBe(2);
     expect(data[0].pago_promedio).toBe(85000.5);
     expect(typeof data[0].pago_promedio).toBe('number');
@@ -41,7 +43,8 @@ describe('EmpresasModel.listarDirectorio — actividad reciente', () => {
       .mockResolvedValueOnce([[{ total: 1 }]])
       .mockResolvedValueOnce([[]])
       .mockResolvedValueOnce([[]]) // sin actividad
-      .mockResolvedValueOnce([[]]);
+      .mockResolvedValueOnce([[]]) // cargos frecuentes
+      .mockResolvedValueOnce([[]]); // ciudades
 
     const { data } = await EmpresasModel.listarDirectorio({ limit: 20, offset: 0 });
 

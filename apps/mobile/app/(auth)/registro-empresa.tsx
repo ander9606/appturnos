@@ -36,7 +36,7 @@ const schema = z.object({
   telefono:       z.string().max(30).optional(),
   email_empresa:  z.string().email('Email inválido').optional().or(z.literal('')),
   direccion:      z.string().max(300).optional(),
-  ciudad:         z.string().max(100).optional(),
+  ciudad:         z.string().min(2, 'La ciudad es requerida').max(100),
   nombre:         z.string().min(2, 'Tu nombre es requerido'),
   apellido:       z.string().optional(),
   email:          z.string().email('Email inválido'),
@@ -214,11 +214,12 @@ export default function RegistroEmpresaScreen() {
             <View style={styles.half}>
               <Controller control={control} name="ciudad" render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Ciudad"
+                  label="Ciudad *"
                   placeholder="Bogotá"
                   value={value ?? ''}
                   onChangeText={onChange}
                   onBlur={onBlur}
+                  error={errors.ciudad?.message}
                   returnKeyType="next"
                 />
               )} />

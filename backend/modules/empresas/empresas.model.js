@@ -161,7 +161,17 @@ const EmpresasModel = {
       }
     }
 
-    return { data: filas, total };
+    // Ciudades que SÍ hay en el directorio, sin aplicar los filtros de la consulta: así los chips de la app
+    // no ofrecen ciudades vacías y no cambian al filtrar.
+    // ponytail: valores literales de un campo de texto libre ("Bogotá" y "Bogotá D.C." salen como dos) —
+    // upgrade path: catálogo de ciudades o normalizar al guardar.
+    const [ciudadFilas] = await pool.query(
+      `SELECT DISTINCT TRIM(ciudad) AS ciudad FROM empresas
+        WHERE activo = 1 AND acepta_postulaciones = 1 AND ciudad IS NOT NULL AND TRIM(ciudad) != ''
+        ORDER BY ciudad`
+    );
+
+    return { data: filas, total, ciudades: ciudadFilas.map((c) => c.ciudad) };
   },
 
   async obtenerDetalle(empresaId) {

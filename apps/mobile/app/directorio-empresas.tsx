@@ -138,9 +138,9 @@ function EmpresaCard({
 
 // ── City filter chips ─────────────────────────────────────────────────────────
 
-const CIUDADES = ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga'];
-
-function CityChips({ selected, onToggle }: { selected: string | null; onToggle: (c: string | null) => void }) {
+function CityChips({ ciudades, selected, onToggle }: { ciudades: string[]; selected: string | null; onToggle: (c: string | null) => void }) {
+  // Sin ciudades registradas no hay nada que filtrar: mejor ocultar los chips que dejar un callejón sin salida.
+  if (ciudades.length === 0) return null;
   return (
     <ScrollView
       horizontal
@@ -148,7 +148,7 @@ function CityChips({ selected, onToggle }: { selected: string | null; onToggle: 
       style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}
     >
-      {['Todas', ...CIUDADES].map((item) => {
+      {['Todas', ...ciudades].map((item) => {
         const isAll = item === 'Todas';
         const active = isAll ? selected === null : selected === item;
         return (
@@ -276,7 +276,7 @@ export default function DirectorioEmpresasScreen() {
       </View>
 
       {/* City filter */}
-      <CityChips selected={ciudad} onToggle={setCiudad} />
+      <CityChips ciudades={dirData?.ciudades ?? []} selected={ciudad} onToggle={setCiudad} />
 
       {/* Result count */}
       {!isLoading && empresas.length > 0 && (
