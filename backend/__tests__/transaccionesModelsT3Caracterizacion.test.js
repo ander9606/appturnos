@@ -30,11 +30,11 @@ const CASOS = {
   'cargos.reemplazarFunciones (con funciones)': () => CargosModel.reemplazarFunciones(7, 1, ['Armar carpas', 'Cargar camión']),
   'cargos.reemplazarFunciones (lista vacía: solo borra)': () => CargosModel.reemplazarFunciones(7, 1, []),
   'periodos.cerrarConSnapshot': () => PeriodosModel.cerrarConSnapshot(1, 20, 10),
-  'trabajadores.guardarDisponibilidad': () => TrabajadoresModel.guardarDisponibilidad(1, 5, [
+  'trabajadores.guardarDisponibilidad': () => TrabajadoresModel.guardarDisponibilidad(42, [
     { dia_semana: 1, hora_inicio: '08:00', hora_fin: '12:00', activo: true },
     { dia_semana: 2, hora_inicio: '09:00', hora_fin: '17:00', activo: false },
   ]),
-  'trabajadores.guardarDisponibilidad (sin slots: ni abre conexión)': () => TrabajadoresModel.guardarDisponibilidad(1, 5, []),
+  'trabajadores.guardarDisponibilidad (sin slots: ni abre conexión)': () => TrabajadoresModel.guardarDisponibilidad(42, []),
   'trabajadores.crear (completo: experiencias y diplomas)': () => TrabajadoresModel.crear(1, TRABAJADOR_COMPLETO),
   'trabajadores.crear (mínimo)': () => TrabajadoresModel.crear(1, { nombre: 'A', apellido: 'B' }),
 };
