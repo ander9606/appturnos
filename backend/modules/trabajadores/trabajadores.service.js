@@ -478,6 +478,10 @@ const TrabajadoresService = {
     for (const s of slots) {
       if (s.dia_semana < 0 || s.dia_semana > 6) throw new AppError('dia_semana inválido (0-6)', 400);
     }
+    // UNIQUE (usuario_id, dia_semana): un día repetido haría fallar el INSERT con un 500 genérico.
+    if (new Set(slots.map((s) => Number(s.dia_semana))).size !== slots.length) {
+      throw new AppError('Cada día de la semana puede aparecer una sola vez', 400);
+    }
     await TrabajadoresModel.guardarDisponibilidad(usuarioId, slots);
   },
 };

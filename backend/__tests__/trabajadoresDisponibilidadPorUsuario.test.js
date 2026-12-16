@@ -39,3 +39,10 @@ test('el gestor solo ve trabajadores de su empresa; una ficha sin cuenta no tien
   expect(r.json).toHaveBeenCalledWith({ success: true, data: [] });
   expect(TrabajadoresModel.obtenerDisponibilidad).not.toHaveBeenCalled();
 });
+
+test('un día repetido es un 400 claro (no llega al UNIQUE de MySQL como 500)', async () => {
+  const dup = [SLOTS[0], { ...SLOTS[0], hora_inicio: '14:00', hora_fin: '18:00' }];
+  await expect(ctrl.guardarDisponibilidad({ usuario: { sub: 42 }, params: {}, body: { slots: dup } }, res()))
+    .rejects.toMatchObject({ statusCode: 400 });
+  expect(TrabajadoresModel.guardarDisponibilidad).not.toHaveBeenCalled();
+});

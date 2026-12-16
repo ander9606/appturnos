@@ -692,7 +692,9 @@ const TrabajadoresModel = {
   // La disponibilidad es de la persona (usuario), no de la ficha por empresa (migración 128).
   async obtenerDisponibilidad(usuarioId) {
     const [filas] = await pool.query(
-      'SELECT id, dia_semana, hora_inicio, hora_fin, activo FROM disponibilidad_usuario WHERE usuario_id = ? ORDER BY dia_semana',
+      // TIME llega como 'HH:MM:SS'; la app reenvía lo que lee y el PUT exige 'HH:MM' → se formatea aquí.
+      `SELECT id, dia_semana, TIME_FORMAT(hora_inicio, '%H:%i') AS hora_inicio, TIME_FORMAT(hora_fin, '%H:%i') AS hora_fin, activo
+       FROM disponibilidad_usuario WHERE usuario_id = ? ORDER BY dia_semana`,
       [usuarioId]
     );
     return filas;
@@ -700,10 +702,9 @@ const TrabajadoresModel = {
 
   /**
    * Upsert masivo: recibe array de { dia_semana, hora_inicio, hora_fin, activo }.
-   * Reemplaza todos los slots de la persona de una sola vez.
+   * Reemplaza todos los slots de la persona de una sola vez (un array vacío la deja sin ninguno).
    */
   async guardarDisponibilidad(usuarioId, slots) {
-    if (!slots.length) return;
     await transaccionPropia(async (conn) => {
       await conn.query('DELETE FROM disponibilidad_usuario WHERE usuario_id = ?', [usuarioId]);
       for (const s of slots) {

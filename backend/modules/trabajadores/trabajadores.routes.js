@@ -23,6 +23,7 @@ const PUEDE_GESTIONAR_CARGOS = [ROLES.ADMIN_EMPRESA, ROLES.JEFE_TURNOS];
 const SOLO_TRABAJADOR_TURNOS = [ROLES.TRABAJADOR_TURNOS];
 const SOLO_TRABAJADOR_NOMINA = [ROLES.TRABAJADOR_NOMINA];
 const CUALQUIER_TRABAJADOR   = [ROLES.TRABAJADOR_TURNOS, ROLES.TRABAJADOR_NOMINA];
+const HORA_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/; // 00:00–23:59 (antes aceptaba 99:99 y MySQL respondía 500)
 
 const TIPOS = ['nomina', 'turnos', 'ambos'];
 
@@ -284,8 +285,8 @@ router.put(
   [
     body('slots').isArray().withMessage('slots debe ser un array'),
     body('slots.*.dia_semana').isInt({ min: 0, max: 6 }).withMessage('dia_semana inválido (0-6)'),
-    body('slots.*.hora_inicio').matches(/^\d{2}:\d{2}$/).withMessage('hora_inicio inválida (HH:MM)'),
-    body('slots.*.hora_fin').matches(/^\d{2}:\d{2}$/).withMessage('hora_fin inválida (HH:MM)'),
+    body('slots.*.hora_inicio').matches(HORA_HHMM).withMessage('hora_inicio inválida (HH:MM)'),
+    body('slots.*.hora_fin').matches(HORA_HHMM).withMessage('hora_fin inválida (HH:MM)'),
     body('slots.*.activo').isBoolean().withMessage('activo debe ser booleano'),
   ],
   validar,
