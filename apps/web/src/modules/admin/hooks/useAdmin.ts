@@ -61,6 +61,19 @@ export function useCambiarEstadoEmpresa() {
   });
 }
 
+export function useActualizarEmpresa(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, unknown>) => adminApi.actualizarEmpresa(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'empresa', id] });
+      qc.invalidateQueries({ queryKey: ['admin', 'empresas'] });
+      toast.success('Empresa actualizada');
+    },
+    onError: (err: unknown) => toast.error(getErrMsg(err)),
+  });
+}
+
 export function useGestionarSuscripcion(id: number) {
   const qc = useQueryClient();
   return useMutation({

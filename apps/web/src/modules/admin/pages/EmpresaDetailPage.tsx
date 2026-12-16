@@ -2,7 +2,7 @@ import { SkeletonDetail } from '@/shared/components/Skeleton';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { ArrowLeft, Building2, Users, Briefcase, Calendar, DollarSign, ToggleLeft, ToggleRight, Copy, Check, CreditCard, Zap } from 'lucide-react';
-import { useEmpresa, useCambiarEstadoEmpresa, useGestionarSuscripcion, useGenerarLinkPago, usePlanes, useWompiEventos } from '../hooks/useAdmin';
+import { useEmpresa, useActualizarEmpresa, useCambiarEstadoEmpresa, useGestionarSuscripcion, useGenerarLinkPago, usePlanes, useWompiEventos } from '../hooks/useAdmin';
 import { adminApi } from '../api/adminApi';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { ConfirmModal } from '@/shared/components/ConfirmModal';
@@ -58,6 +58,7 @@ export function EmpresaDetailPage() {
   const empresa = data?.data;
 
   const cambiarEstado      = useCambiarEstadoEmpresa();
+  const actualizarEmpresa  = useActualizarEmpresa(empresaId);
   const gestionarSusc      = useGestionarSuscripcion(empresaId);
   const generarLink        = useGenerarLinkPago(empresaId);
   const { data: pagosData } = useWompiEventos({ empresa_id: empresaId, limit: 10 });
@@ -211,7 +212,12 @@ export function EmpresaDetailPage() {
             <InfoRow label="Nombre" value={empresa.nombre} />
             <InfoRow label="Slug"   value={empresa.slug} mono />
             <InfoRow label="NIT"    value={empresa.nit ?? '—'} />
-            <InfoRow label="Ciudad" value={empresa.ciudad ?? '—'} />
+            <CiudadRow
+              key={empresa.ciudad ?? ''}
+              ciudad={empresa.ciudad ?? ''}
+              guardando={actualizarEmpresa.isPending}
+              onGuardar={(ciudad) => actualizarEmpresa.mutate({ ciudad: ciudad || null })}
+            />
             <InfoRow label="Plan"   value={PLAN_LABEL[empresa.plan as Plan]} />
             <InfoRow label="Alta"   value={fmtDate(empresa.created_at)} />
             <InfoRow label="Acepta postulaciones" value={empresa.acepta_postulaciones ? 'Sí' : 'No'} />
@@ -450,6 +456,36 @@ function MetricCard({ icon: Icon, label, value }: {
       <p className="text-2xl font-bold text-foreground">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
+  );
+}
+
+/** Ciudad editable por el super_admin: las empresas viejas no la tienen y sin ella no salen en los filtros del directorio. */
+function CiudadRow({ ciudad, guardando, onGuardar }: { ciudad: string; guardando: boolean; onGuardar: (c: string) => void }) {
+  const [valor, setValor] = useState(ciudad);
+  const cambio = valor.trim() !== ciudad;
+  return (
+    <>
+      <dt className="text-muted-foreground">Ciudad</dt>
+      <dd className="flex gap-2">
+        <input
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+          maxLength={100}
+          placeholder="Ej. Bogotá"
+          aria-label="Ciudad de la empresa"
+          className="flex-1 min-w-0 text-sm border border-border rounded-lg px-2 py-1 bg-background"
+        />
+        {cambio && (
+          <button
+            onClick={() => onGuardar(valor.trim())}
+            disabled={guardando}
+            className="text-sm px-3 py-1 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+          >
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        )}
+      </dd>
+    </>
   );
 }
 

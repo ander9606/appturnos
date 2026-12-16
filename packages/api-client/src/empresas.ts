@@ -113,6 +113,8 @@ export interface ActualizarMiEmpresaPayload {
 export interface DirectorioResponse {
   data: EmpresaDirectorio[];
   pagination: { page: number; limit: number; total: number };
+  /** Ciudades que tienen empresas en el directorio (sin aplicar filtros). */
+  ciudades: string[];
 }
 
 // ── API ───────────────────────────────────────────────────────────────────
