@@ -5,7 +5,8 @@ export const schema = z.object({
   nit:                  z.string().trim().optional(),
   representante_nombre: z.string().trim().optional(),
   representante_cedula: z.string().trim().optional(),
-  ciudad:               z.string().trim().optional(),
+  // Obligatoria: sin ciudad la empresa no sale cuando un trabajador filtra el directorio por ciudad.
+  ciudad:               z.string().trim().min(2, 'La ciudad es requerida: así te encuentran los trabajadores'),
   actividad:            z.string().trim().optional(),
   descripcion:          z.string().trim().optional(),
   // Ya no se tipea a mano — se sube por cámara/galería (data URI) o queda como URL externa preexistente.
