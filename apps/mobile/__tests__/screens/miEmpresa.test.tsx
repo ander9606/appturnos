@@ -181,10 +181,14 @@ describe('carga', () => {
     expect(screen.getByRole('radio', { name: /Con recargos/ }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByRole('radio', { name: /3 o más domingos/ }).props.accessibilityState.checked).toBe(true);
     await act(async () => { fireEvent.changeText(screen.getByPlaceholderText('Logística Demo S.A.S.'), 'Solo nombre'); });
+    // La ciudad es obligatoria: sin ella no guarda (así la empresa sale al filtrar el directorio por ciudad).
+    await guardar();
+    expect(mockActualizar).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.changeText(screen.getByPlaceholderText('Bogotá'), 'Cali'); });
     await guardar();
     expect(mockActualizar.mock.calls[0][0]).toStrictEqual({
       nombre: 'Solo nombre', nit: undefined, representante_nombre: undefined, representante_cedula: undefined,
-      ciudad: undefined, actividad: undefined, descripcion: undefined, logo_url: undefined,
+      ciudad: 'Cali', actividad: undefined, descripcion: undefined, logo_url: undefined,
       acepta_postulaciones: false, tipo_liquidacion: 'mensual', tipo_contrato: 'laboral',
       sumar_nocturnas_festivo: true, regla_domingo_habitual: 'ley',
     });
