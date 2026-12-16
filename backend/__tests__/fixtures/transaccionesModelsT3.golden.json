@@ -1015,35 +1015,160 @@
    "consultas": 0
   }
  },
- "trabajadores.guardarDisponibilidad (sin slots: ni abre conexión)": {
+ "trabajadores.guardarDisponibilidad (sin slots: borra todo, no inserta)": {
   "ok": {
    "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "ok_respuestas_vacias": {
    "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
+  },
+  "falla_consulta_0": {
+   "error": "falla en la consulta 0",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_begin": {
-   "resultado": "__undefined__",
-   "log": [],
+   "error": "falla en begin",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
    "consultas": 0
   },
   "falla_commit": {
-   "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "error": "falla en commit",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_rollback": {
-   "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "error": "rollback roto",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_getConnection": {
-   "resultado": "__undefined__",
-   "log": [],
+   "error": "pool agotado",
+   "log": [
+    [
+     "getConnection"
+    ]
+   ],
    "consultas": 0
   }
  },

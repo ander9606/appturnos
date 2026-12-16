@@ -34,7 +34,7 @@ const CASOS = {
     { dia_semana: 1, hora_inicio: '08:00', hora_fin: '12:00', activo: true },
     { dia_semana: 2, hora_inicio: '09:00', hora_fin: '17:00', activo: false },
   ]),
-  'trabajadores.guardarDisponibilidad (sin slots: ni abre conexión)': () => TrabajadoresModel.guardarDisponibilidad(42, []),
+  'trabajadores.guardarDisponibilidad (sin slots: borra todo, no inserta)': () => TrabajadoresModel.guardarDisponibilidad(42, []),
   'trabajadores.crear (completo: experiencias y diplomas)': () => TrabajadoresModel.crear(1, TRABAJADOR_COMPLETO),
   'trabajadores.crear (mínimo)': () => TrabajadoresModel.crear(1, { nombre: 'A', apellido: 'B' }),
 };
