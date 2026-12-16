@@ -461,16 +461,28 @@ const TrabajadoresService = {
     return t.id;
   },
 
-  async obtenerDisponibilidad(empresaId, trabajadorId) {
-    return TrabajadoresModel.obtenerDisponibilidad(empresaId, trabajadorId);
+  // Disponibilidad por persona: un trabajador sin empresa aprobada también puede guardarla.
+  async obtenerDisponibilidad(usuarioId) {
+    return TrabajadoresModel.obtenerDisponibilidad(usuarioId);
   },
 
-  async guardarDisponibilidad(empresaId, trabajadorId, slots) {
+  /** Lo que ve el gestor: solo trabajadores de su empresa; una ficha sin cuenta no tiene disponibilidad. */
+  async obtenerDisponibilidadDeTrabajador(empresaId, trabajadorId) {
+    const t = await TrabajadoresModel.usuarioDeTrabajadorEnEmpresa(empresaId, trabajadorId);
+    if (!t) throw new AppError('Trabajador no encontrado', 404);
+    return t.usuario_id ? TrabajadoresModel.obtenerDisponibilidad(t.usuario_id) : [];
+  },
+
+  async guardarDisponibilidad(usuarioId, slots) {
     if (!Array.isArray(slots)) throw new AppError('slots debe ser un array', 400);
     for (const s of slots) {
       if (s.dia_semana < 0 || s.dia_semana > 6) throw new AppError('dia_semana inválido (0-6)', 400);
     }
-    await TrabajadoresModel.guardarDisponibilidad(empresaId, trabajadorId, slots);
+    // UNIQUE (usuario_id, dia_semana): un día repetido haría fallar el INSERT con un 500 genérico.
+    if (new Set(slots.map((s) => Number(s.dia_semana))).size !== slots.length) {
+      throw new AppError('Cada día de la semana puede aparecer una sola vez', 400);
+    }
+    await TrabajadoresModel.guardarDisponibilidad(usuarioId, slots);
   },
 };
 

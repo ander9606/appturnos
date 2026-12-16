@@ -65,10 +65,12 @@ test('eliminarCuenta: cada rama de consultas aparece solo cuando corresponde', a
   const todo = await consultas(CASOS['auth.eliminarCuenta (con fichas, email y teléfono)']);
   expect(todo).toContain('DELETE FROM codigos_verificacion');
   expect(todo).toContain('DELETE FROM disponibilidad_trabajador');
+  expect(todo).toContain('DELETE FROM disponibilidad_usuario');
 
   const sinNada = await consultas(CASOS['auth.eliminarCuenta (sin fichas, sin email ni teléfono)']);
   expect(sinNada).not.toContain('DELETE FROM codigos_verificacion');
   expect(sinNada).not.toContain('DELETE FROM disponibilidad_trabajador');
+  expect(sinNada).toContain('DELETE FROM disponibilidad_usuario'); // es de la persona: se borra aunque no tenga fichas
 });
 
 test('eliminarEmpresaCompleta: borra en el orden declarado, cada consulta con tantos parámetros como "?" y termina en empresas', async () => {

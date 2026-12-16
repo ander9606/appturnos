@@ -449,6 +449,7 @@ const AuthModel = {
         await conn.query(`DELETE FROM disponibilidad_trabajador WHERE trabajador_id IN (${placeholders})`, trabajadorIds);
       }
 
+      await conn.query('DELETE FROM disponibilidad_usuario WHERE usuario_id = ?', [usuarioId]);
       await conn.query('DELETE FROM refresh_tokens WHERE usuario_id = ?', [usuarioId]);
       await conn.query('DELETE FROM intentos_login WHERE usuario_id = ?', [usuarioId]);
       await conn.query('DELETE FROM notificaciones WHERE usuario_id = ?', [usuarioId]);

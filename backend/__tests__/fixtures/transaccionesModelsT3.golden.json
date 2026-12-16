@@ -721,18 +721,16 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       1,
       "08:00",
       "12:00",
@@ -741,10 +739,9 @@
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       2,
       "09:00",
       "17:00",
@@ -771,18 +768,16 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       1,
       "08:00",
       "12:00",
@@ -791,10 +786,9 @@
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       2,
       "09:00",
       "17:00",
@@ -821,10 +815,9 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
@@ -847,18 +840,16 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       1,
       "08:00",
       "12:00",
@@ -885,18 +876,16 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       1,
       "08:00",
       "12:00",
@@ -905,10 +894,9 @@
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       2,
       "09:00",
       "17:00",
@@ -953,18 +941,16 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       1,
       "08:00",
       "12:00",
@@ -973,10 +959,9 @@
     ],
     [
      "query",
-     "INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)",
+     "INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)",
      [
-      1,
-      5,
+      42,
       2,
       "09:00",
       "17:00",
@@ -1006,10 +991,9 @@
     ],
     [
      "query",
-     "DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
      [
-      1,
-      5
+      42
      ]
     ],
     [
@@ -1031,35 +1015,160 @@
    "consultas": 0
   }
  },
- "trabajadores.guardarDisponibilidad (sin slots: ni abre conexión)": {
+ "trabajadores.guardarDisponibilidad (sin slots: borra todo, no inserta)": {
   "ok": {
    "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "ok_respuestas_vacias": {
    "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
+  },
+  "falla_consulta_0": {
+   "error": "falla en la consulta 0",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_begin": {
-   "resultado": "__undefined__",
-   "log": [],
+   "error": "falla en begin",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
    "consultas": 0
   },
   "falla_commit": {
-   "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "error": "falla en commit",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "commit"
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_rollback": {
-   "resultado": "__undefined__",
-   "log": [],
-   "consultas": 0
+   "error": "rollback roto",
+   "log": [
+    [
+     "getConnection"
+    ],
+    [
+     "begin"
+    ],
+    [
+     "query",
+     "DELETE FROM disponibilidad_usuario WHERE usuario_id = ?",
+     [
+      42
+     ]
+    ],
+    [
+     "rollback"
+    ],
+    [
+     "release"
+    ]
+   ],
+   "consultas": 1
   },
   "falla_getConnection": {
-   "resultado": "__undefined__",
-   "log": [],
+   "error": "pool agotado",
+   "log": [
+    [
+     "getConnection"
+    ]
+   ],
    "consultas": 0
   }
  },

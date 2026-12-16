@@ -689,32 +689,40 @@ const TrabajadoresModel = {
 
   // ── Disponibilidad ────────────────────────────────────────────────────────
 
-  async obtenerDisponibilidad(empresaId, trabajadorId) {
+  // La disponibilidad es de la persona (usuario), no de la ficha por empresa (migración 128).
+  async obtenerDisponibilidad(usuarioId) {
     const [filas] = await pool.query(
-      'SELECT id, dia_semana, hora_inicio, hora_fin, activo FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ? ORDER BY dia_semana',
-      [empresaId, trabajadorId]
+      // TIME llega como 'HH:MM:SS'; la app reenvía lo que lee y el PUT exige 'HH:MM' → se formatea aquí.
+      `SELECT id, dia_semana, TIME_FORMAT(hora_inicio, '%H:%i') AS hora_inicio, TIME_FORMAT(hora_fin, '%H:%i') AS hora_fin, activo
+       FROM disponibilidad_usuario WHERE usuario_id = ? ORDER BY dia_semana`,
+      [usuarioId]
     );
     return filas;
   },
 
   /**
    * Upsert masivo: recibe array de { dia_semana, hora_inicio, hora_fin, activo }.
-   * Reemplaza todos los slots del trabajador en la empresa de una sola vez.
+   * Reemplaza todos los slots de la persona de una sola vez (un array vacío la deja sin ninguno).
    */
-  async guardarDisponibilidad(empresaId, trabajadorId, slots) {
-    if (!slots.length) return;
+  async guardarDisponibilidad(usuarioId, slots) {
     await transaccionPropia(async (conn) => {
-      await conn.query(
-        'DELETE FROM disponibilidad_trabajador WHERE empresa_id = ? AND trabajador_id = ?',
-        [empresaId, trabajadorId]
-      );
+      await conn.query('DELETE FROM disponibilidad_usuario WHERE usuario_id = ?', [usuarioId]);
       for (const s of slots) {
         await conn.query(
-          'INSERT INTO disponibilidad_trabajador (empresa_id, trabajador_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?, ?)',
-          [empresaId, trabajadorId, s.dia_semana, s.hora_inicio, s.hora_fin, s.activo ? 1 : 0]
+          'INSERT INTO disponibilidad_usuario (usuario_id, dia_semana, hora_inicio, hora_fin, activo) VALUES (?, ?, ?, ?, ?)',
+          [usuarioId, s.dia_semana, s.hora_inicio, s.hora_fin, s.activo ? 1 : 0]
         );
       }
     });
+  },
+
+  /** usuario_id de un trabajador de la empresa ({ usuario_id } puede ser null), o undefined si no es de ella. */
+  async usuarioDeTrabajadorEnEmpresa(empresaId, trabajadorId) {
+    const [filas] = await pool.query(
+      'SELECT usuario_id FROM trabajadores WHERE id = ? AND empresa_id = ? LIMIT 1',
+      [trabajadorId, empresaId]
+    );
+    return filas[0];
   },
 
   // ── Consultas de apoyo de TrabajadoresService (cupo, identidad, avisos) ──

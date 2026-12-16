@@ -170,23 +170,15 @@ async function historialSalario(req, res) {
 }
 
 async function obtenerDisponibilidad(req, res) {
-  let trabajadorId = req.params.id ? Number(req.params.id) : null;
-  let empresaId = req.empresa_id;
-  if (!trabajadorId) {
-    // req.empresa_id puede ser null (TRABAJADOR_TURNOS multi-empresa) — se resuelve
-    // la empresa real del trabajador en vez de asumir la del token.
-    const t = await TrabajadoresService.resolverTrabajadorPorUsuario(req.empresa_id, req.usuario.sub);
-    trabajadorId = t.id;
-    empresaId = t.empresa_id;
-  }
-  const data = await TrabajadoresService.obtenerDisponibilidad(empresaId, trabajadorId);
+  const data = req.params.id
+    ? await TrabajadoresService.obtenerDisponibilidadDeTrabajador(req.empresa_id, Number(req.params.id))
+    : await TrabajadoresService.obtenerDisponibilidad(req.usuario.sub);
   res.json({ success: true, data });
 }
 
 async function guardarDisponibilidad(req, res) {
-  const t = await TrabajadoresService.resolverTrabajadorPorUsuario(req.empresa_id, req.usuario.sub);
-  await TrabajadoresService.guardarDisponibilidad(t.empresa_id, t.id, req.body.slots);
-  const data = await TrabajadoresService.obtenerDisponibilidad(t.empresa_id, t.id);
+  await TrabajadoresService.guardarDisponibilidad(req.usuario.sub, req.body.slots);
+  const data = await TrabajadoresService.obtenerDisponibilidad(req.usuario.sub);
   res.json({ success: true, data });
 }
 
