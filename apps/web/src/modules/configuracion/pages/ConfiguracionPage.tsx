@@ -74,7 +74,7 @@ const EMPRESA_FIELDS: { key: string; label: string; type?: string; full?: boolea
   { key: 'nit',            label: 'NIT' },
   { key: 'representante_nombre', label: 'Representante legal' },
   { key: 'representante_cedula', label: 'Cédula del representante' },
-  { key: 'ciudad',         label: 'Ciudad' },
+  { key: 'ciudad',         label: 'Ciudad *' },
   { key: 'actividad',      label: 'Actividad económica' },
   { key: 'descripcion',    label: 'Descripción', textarea: true, full: true },
   { key: 'telefono',       label: 'Teléfono' },
@@ -220,6 +220,10 @@ function EmpresaTab() {
 
   const handleSave = async () => {
     if (!form) return;
+    if (!form.ciudad?.trim()) {
+      toast.error('La ciudad es obligatoria: sin ella los trabajadores no te encuentran al filtrar el directorio por ciudad.');
+      return;
+    }
     // Los campos de grupos solo se envían si se tocaron: guardar otros datos nunca pisa con valores
     // viejos lo que otro admin cambió mientras tanto, y quien no usa grupos guarda lo de siempre.
     const cambios = { ...form };
@@ -270,6 +274,11 @@ function EmpresaTab() {
             }
           </div>
         ))}
+        {!base.ciudad?.trim() && (
+          <p className="col-span-2 -mt-2 text-xs text-warning">
+            Falta la ciudad: sin ella los trabajadores no te encuentran al filtrar el directorio por ciudad.
+          </p>
+        )}
         <div className="col-span-2">
           <label className="block text-xs font-medium text-muted-foreground uppercase mb-1">Régimen de contratación</label>
           <select

@@ -194,7 +194,7 @@ export default function MiEmpresaScreen() {
           <CampoEmpresa
             control={control}
             name="ciudad"
-            label="Ciudad"
+            label="Ciudad *"
             placeholder="Bogotá"
             autoCapitalize="words"
             error={errors.ciudad?.message}
