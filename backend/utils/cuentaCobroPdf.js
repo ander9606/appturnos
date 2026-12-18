@@ -170,11 +170,20 @@ async function generarCuentaCobroPdf(cuenta, stream) {
   };
   dibujarEncabezado();
 
+  // Grupo cuyas filas se están dibujando (null fuera de un grupo o en una cuenta sin grupos): si cambia de página, la
+  // página nueva lo nombra otra vez; sin eso las primeras filas quedan huérfanas, sin saber a qué grupo pertenecen.
+  let grupoEnCurso = null;
+
   const dibujarItem = (item) => {
     if (doc.y > 700) {
       doc.addPage();
       dibujarEncabezado();
-      doc.font('Helvetica').fontSize(9);
+      if (grupoEnCurso) {
+        doc.font('Helvetica-Bold').fontSize(9).fillColor('#0F172A')
+          .text(`${grupoEnCurso} (continuación)`, col.fecha, doc.y, { width: 484 });
+        doc.moveDown(0.3);
+      }
+      doc.font('Helvetica').fontSize(9).fillColor('#000000');
     }
     const y = doc.y;
     const descripcion = item.descripcion || '—';
@@ -223,7 +232,9 @@ async function generarCuentaCobroPdf(cuenta, stream) {
       }
       doc.moveDown(0.3);
       doc.font('Helvetica').fontSize(9).fillColor('#000000');
+      grupoEnCurso = sec.nombre ?? 'Sin grupo';
       sec.items.forEach(dibujarItem);
+      grupoEnCurso = null;
       const y = doc.y;
       doc.font('Helvetica-Bold').fontSize(9);
       doc.text(`Subtotal ${sec.nombre ?? 'sin grupo'}`, col.desc, y, { width: 300 });

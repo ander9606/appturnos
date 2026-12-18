@@ -3,6 +3,7 @@
 // La cuenta de cobro agrupa los ítems por grupo de turnos, con un subtotal por grupo. Si ningún ítem tiene grupo
 // (empresas que no usan grupos) devuelve null y el PDF se dibuja como siempre.
 const { PassThrough } = require('stream');
+const PDFDocument = require('pdfkit');
 const { agruparItemsPorGrupo, avanceGrupo, generarCuentaCobroPdf } = require('../utils/cuentaCobroPdf');
 
 const item = (n, valor, extra = {}) => ({
@@ -117,5 +118,51 @@ describe('avanceGrupo (grupo partido entre dos cuentas)', () => {
     }, out);
     await fin;
     expect(Buffer.concat(chunks).length).toBeGreaterThan(1000);
+  });
+
+  // Cuando un grupo no cabe en una página, la siguiente repite el nombre del grupo: sin él, las filas de arriba quedan
+  // huérfanas (parecen sueltas o de «Sin grupo»).
+  describe('grupo que cruza de página', () => {
+    const generar = async (items) => {
+      const chunks = [];
+      const out = new PassThrough();
+      out.on('data', (c) => chunks.push(c));
+      const fin = new Promise((r) => out.on('end', r));
+      await generarCuentaCobroPdf({
+        empresa_id: 1, empresa_nombre: 'Acme', trabajador_nombre: 'Ana', trabajador_apellido: 'Test', trabajador_cedula: '1',
+        fecha_inicio: '2030-01-01', fecha_fin: '2030-01-31', numero_cuenta: 'CC-1-2', secuencia: 1, firmado_trabajador: 0,
+        items, total_turnos: items.length, total_horas: items.length * 8, valor_total: items.length * 50000,
+      }, out);
+      await fin;
+    };
+    const conGrupo = (n, nombre, id) => Array.from({ length: n }, (_, i) =>
+      item(i + 1, 50000, { grupo_id: id, grupo_nombre: nombre, fecha: '2030-01-05' }));
+    const textos = (spy) => spy.mock.calls.map((c) => c[0]);
+    let spy;
+    beforeEach(() => { spy = jest.spyOn(PDFDocument.prototype, 'text'); });
+    afterEach(() => spy.mockRestore());
+
+    test('un grupo largo repite su nombre al empezar cada página nueva', async () => {
+      await generar(conGrupo(40, 'Feria', 3));
+      const continuaciones = textos(spy).filter((t) => t === 'Feria (continuación)');
+      expect(continuaciones.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test('un grupo que cabe en una página no lleva «continuación»', async () => {
+      await generar(conGrupo(3, 'Feria', 3));
+      expect(textos(spy).some((t) => String(t).includes('(continuación)'))).toBe(false);
+    });
+
+    test('la continuación nombra el grupo en curso, también «Sin grupo»', async () => {
+      await generar([...conGrupo(1, 'Feria', 3), ...conGrupo(40, null, null).map((i, n) => ({ ...i, asignacion_id: 100 + n }))]);
+      const t = textos(spy);
+      expect(t).toContain('Sin grupo (continuación)');
+      expect(t).not.toContain('Feria (continuación)');
+    });
+
+    test('una cuenta sin grupos no cambia: sin «continuación» aunque tenga varias páginas', async () => {
+      await generar(conGrupo(40, null, null));
+      expect(textos(spy).some((t) => String(t).includes('(continuación)'))).toBe(false);
+    });
   });
 });
