@@ -93,4 +93,25 @@ describe('TurnosEventualService.liquidacion', () => {
       TurnosEventualService.liquidacion(7, 999, { sub: 1, rol: ROLES.ADMIN_EMPRESA })
     ).rejects.toMatchObject({ statusCode: 404 });
   });
+
+  test('cada línea trae el detalle de sus turnos (numérico y agrupado por trabajador)', async () => {
+    TurnosEventualModel.obtenerPorId.mockResolvedValue(periodoNomina);
+    TurnosEventualModel.liquidacion.mockResolvedValue([
+      { trabajador_id: 1, nombre_completo: 'Ana', turnos: 2, horas: '16.00', total: '300000.00' },
+      { trabajador_id: 2, nombre_completo: 'Luis', turnos: 1, horas: '8.00', total: '100000.00' },
+    ]);
+    TurnosEventualModel.detalleLiquidacion.mockResolvedValue([
+      { asignacion_id: 10, trabajador_id: 1, titulo: 'A', horas: '8.00', total: '100000.00' },
+      { asignacion_id: 11, trabajador_id: 2, titulo: 'B', horas: '8.00', total: '100000.00' },
+      { asignacion_id: 12, trabajador_id: 1, titulo: 'C', horas: '8.00', total: '200000.00' },
+    ]);
+
+    const result = await TurnosEventualService.liquidacion(7, 5, { sub: 1, rol: ROLES.ADMIN_EMPRESA });
+
+    expect(result.lineas[0].detalle.map((d) => d.asignacion_id)).toEqual([10, 12]);
+    expect(result.lineas[0].detalle[1].total).toBe(200000);
+    expect(result.lineas[1].detalle).toHaveLength(1);
+    // el desglose cuadra con la línea
+    expect(result.lineas[0].detalle.reduce((s, d) => s + d.total, 0)).toBe(result.lineas[0].total);
+  });
 });

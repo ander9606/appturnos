@@ -20,7 +20,7 @@ import { useTheme } from '@/lib/theme';
 import { useRoleGuard } from '@/components/RoleGuard';
 import { useAuthStore } from '@/features/auth/useAuthStore';
 import { confirm } from '@/lib/confirmDialog';
-import type { LineaLiquidacionEventual, SegmentoTurnoEventual } from '@api-client';
+import type { LineaLiquidacionEventual, SegmentoTurnoEventual, TurnoLiquidacionEventual } from '@api-client';
 
 const TIPO_LABELS: Record<'mensual' | 'quincenal' | 'semanal' | 'trimestral', string> = {
   mensual: 'Período mensual',
@@ -64,9 +64,34 @@ function formatRango(inicio: string, fin: string): string {
   return `${i} – ${f}`;
 }
 
-function LineaRow({ item }: { item: LineaLiquidacionEventual }) {
+function fechaCorta(iso: string): string {
+  return new Date(iso + 'T00:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function TurnoDetalleRow({ turno }: { turno: TurnoLiquidacionEventual }) {
   return (
-    <View
+    <View className="flex-row items-center justify-between gap-3 py-2">
+      <View className="flex-1 gap-0.5">
+        <Text className="text-sm text-foreground" numberOfLines={1}>{turno.titulo}</Text>
+        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+          {fechaCorta(turno.fecha)} · {turno.horas.toFixed(1)}h{turno.lugar ? ` · ${turno.lugar}` : ''}
+          {turno.estado === 'fallido' ? ' · Compensado' : ''}
+        </Text>
+      </View>
+      <Text className="text-sm font-semibold text-violet-700">{cop(turno.total)}</Text>
+    </View>
+  );
+}
+
+function LineaRow({ item }: { item: LineaLiquidacionEventual }) {
+  const [abierta, setAbierta] = useState(false);
+  const detalle = item.detalle ?? [];
+  return (
+    <Pressable
+      onPress={() => setAbierta((v) => !v)}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: abierta }}
+      accessibilityLabel={`${item.nombre_completo}, ${item.turnos} turnos, ${cop(item.total)}`}
       className="bg-card rounded-2xl px-4 py-4 gap-1.5"
       style={{ elevation: 2, shadowColor: COLORS.shadow, shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}
     >
@@ -76,17 +101,25 @@ function LineaRow({ item }: { item: LineaLiquidacionEventual }) {
         </Text>
         <Text className="text-base font-bold text-violet-700">{cop(item.total)}</Text>
       </View>
-      <View className="flex-row gap-4">
-        <View className="flex-row items-center gap-1">
-          <Ionicons name="briefcase-outline" size={12} color={COLORS.placeholder} />
-          <Text className="text-xs text-muted-foreground">{item.turnos} turno{item.turnos !== 1 ? 's' : ''}</Text>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row gap-4">
+          <View className="flex-row items-center gap-1">
+            <Ionicons name="briefcase-outline" size={12} color={COLORS.placeholder} />
+            <Text className="text-xs text-muted-foreground">{item.turnos} turno{item.turnos !== 1 ? 's' : ''}</Text>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <Ionicons name="time-outline" size={12} color={COLORS.placeholder} />
+            <Text className="text-xs text-muted-foreground">{item.horas.toFixed(1)}h</Text>
+          </View>
         </View>
-        <View className="flex-row items-center gap-1">
-          <Ionicons name="time-outline" size={12} color={COLORS.placeholder} />
-          <Text className="text-xs text-muted-foreground">{item.horas.toFixed(1)}h</Text>
-        </View>
+        <Ionicons name={abierta ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.placeholder} />
       </View>
-    </View>
+      {abierta && (
+        <View className="mt-2 pt-1 border-t border-border">
+          {detalle.map((t) => <TurnoDetalleRow key={t.asignacion_id} turno={t} />)}
+        </View>
+      )}
+    </Pressable>
   );
 }
 

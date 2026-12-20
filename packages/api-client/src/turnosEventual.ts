@@ -20,12 +20,25 @@ export interface PeriodosEventualActivos {
   turnos: PeriodoTurnoEventual;
 }
 
+/** Un turno que compone una línea de la liquidación. */
+export interface TurnoLiquidacionEventual {
+  asignacion_id: number;
+  trabajador_id: number;
+  titulo: string;
+  lugar: string | null;
+  fecha: string; // YYYY-MM-DD
+  estado: 'completado' | 'fallido';
+  horas: number;
+  total: number;
+}
+
 export interface LineaLiquidacionEventual {
   trabajador_id: number;
   nombre_completo: string;
   turnos: number;
   horas: number;
   total: number;
+  detalle: TurnoLiquidacionEventual[];
 }
 
 export interface LiquidacionEventualResponse {
