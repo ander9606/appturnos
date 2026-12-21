@@ -517,10 +517,15 @@ describe('RegistrosService.marcarSalida', () => {
   const TRABAJADOR_USUARIO = { sub: 20, rol: ROLES.TRABAJADOR_NOMINA };
 
   beforeEach(() => {
+    // Hora fija: marcarSalida lee el reloj real, y si "ahora" cae antes de la entrada de
+    // prueba (08:00) lo trata como un turno que cruza medianoche. 21:00Z → 16:00 en Bogotá.
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T21:00:00Z'));
     TrabajadoresModel.obtenerPorUsuarioId.mockResolvedValue({ id: 5, usuario_id: 20 });
     TrabajadoresModel.obtenerPorId.mockResolvedValue({ id: 5, usuario_id: 20, tipo_marcacion: 'libre' });
     RegistrosModel.sumarOrdinariasEnSemana.mockResolvedValue({ ordinarias: 0, extras: 0 });
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   test('registro no encontrado → AppError 404', async () => {
     RegistrosModel.obtenerPorId.mockResolvedValue(null);
