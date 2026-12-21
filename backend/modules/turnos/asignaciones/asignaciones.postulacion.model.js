@@ -13,14 +13,32 @@ const { HORAS_CANCELACION_SIN_PENALIZACION, CALIFICACION_CANCELACION_TARDIA } = 
  * más transaccional de AsignacionesModel (ver asignaciones.model.js).
  */
 module.exports = {
-  /** Crea una postulación en estado 'pendiente' apuntada a un puesto concreto. */
+  /**
+   * Crea una postulación en estado 'pendiente' apuntada a un puesto concreto.
+   *
+   * La comprobación de duplicado y el INSERT van juntos bajo un candado de la fila del puesto:
+   * sin UNIQUE (la migración 127 lo quitó para poder repostularse tras cancelar), "leer y luego
+   * insertar" deja pasar dos peticiones simultáneas — justo lo que pasa cuando el móvil reintenta
+   * tras un timeout mientras el primer intento sigue corriendo en el servidor.
+   */
   async crear(empresaId, ofertaId, puestoId, trabajadorId) {
-    const [res] = await pool.query(
-      `INSERT INTO asignaciones_turno (empresa_id, oferta_id, puesto_id, trabajador_id, estado)
-       VALUES (?, ?, ?, ?, 'pendiente')`,
-      [empresaId, ofertaId, puestoId, trabajadorId]
-    );
-    return res.insertId;
+    return enTransaccion(async (conn) => {
+      await conn.query('SELECT id FROM oferta_puestos WHERE id = ? FOR UPDATE', [puestoId]);
+      const [dup] = await conn.query(
+        "SELECT id FROM asignaciones_turno WHERE puesto_id = ? AND trabajador_id = ? AND estado != 'cancelado' LIMIT 1",
+        [puestoId, trabajadorId]
+      );
+      if (dup.length) {
+        const AppError = require('../../../utils/AppError');
+        throw new AppError('Ya estás postulado a este puesto', 409);
+      }
+      const [res] = await conn.query(
+        `INSERT INTO asignaciones_turno (empresa_id, oferta_id, puesto_id, trabajador_id, estado)
+         VALUES (?, ?, ?, ?, 'pendiente')`,
+        [empresaId, ofertaId, puestoId, trabajadorId]
+      );
+      return res.insertId;
+    });
   },
 
   /**
