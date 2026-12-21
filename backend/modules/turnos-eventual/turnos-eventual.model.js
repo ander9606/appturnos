@@ -4,6 +4,27 @@ const { pool } = require('../../config/database');
 
 const COLS = 'id, empresa_id, segmento, tipo, fecha_inicio, fecha_fin, estado, created_at';
 
+// FROM/WHERE compartido por el total y el detalle: si difieren, el desglose no cuadra con la línea.
+function filtroLiquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId) {
+  const params = [periodoId, empresaId, tiposTrabajador];
+  let filtroTrabajador = '';
+  if (trabajadorId != null) {
+    filtroTrabajador = 'AND t.id = ?';
+    params.push(trabajadorId);
+  }
+  const where = `FROM asignaciones_turno a
+       JOIN ofertas_turno      o ON o.id = a.oferta_id
+       JOIN trabajadores       t ON t.id = a.trabajador_id
+       JOIN periodos_turno_eventual p ON p.id = ?
+       WHERE a.empresa_id = ?
+         AND a.estado IN ('completado', 'fallido')
+         AND (a.compensacion_decision IS NULL OR a.compensacion_decision <> 'pendiente')
+         AND t.tipo IN (?)
+         AND o.fecha BETWEEN p.fecha_inicio AND p.fecha_fin
+         ${filtroTrabajador}`;
+  return { where, params };
+}
+
 const TurnosEventualModel = {
   async obtenerPorId(empresaId, id) {
     const [[row]] = await pool.query(
@@ -48,12 +69,7 @@ const TurnosEventualModel = {
    * propio trabajador_nomina, para que nunca vea la línea de un compañero.
    */
   async liquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId) {
-    const params = [periodoId, empresaId, tiposTrabajador];
-    let filtroTrabajador = '';
-    if (trabajadorId != null) {
-      filtroTrabajador = 'AND t.id = ?';
-      params.push(trabajadorId);
-    }
+    const { where, params } = filtroLiquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId);
     const [filas] = await pool.query(
       `SELECT
          t.id AS trabajador_id,
@@ -61,18 +77,29 @@ const TurnosEventualModel = {
          COUNT(a.id)        AS turnos,
          SUM(a.horas_trabajadas)  AS horas,
          SUM(a.pago_total)  AS total
-       FROM asignaciones_turno a
-       JOIN ofertas_turno      o ON o.id = a.oferta_id
-       JOIN trabajadores       t ON t.id = a.trabajador_id
-       JOIN periodos_turno_eventual p ON p.id = ?
-       WHERE a.empresa_id = ?
-         AND a.estado IN ('completado', 'fallido')
-         AND (a.compensacion_decision IS NULL OR a.compensacion_decision <> 'pendiente')
-         AND t.tipo IN (?)
-         AND o.fecha BETWEEN p.fecha_inicio AND p.fecha_fin
-         ${filtroTrabajador}
+       ${where}
        GROUP BY t.id, t.nombre, t.apellido
        ORDER BY total DESC`,
+      params
+    );
+    return filas;
+  },
+
+  /** Un renglón por turno (los mismos que suma `liquidacion`) — para desglosar cada línea. */
+  async detalleLiquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId) {
+    const { where, params } = filtroLiquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId);
+    const [filas] = await pool.query(
+      `SELECT
+         a.id AS asignacion_id,
+         a.trabajador_id,
+         o.titulo,
+         o.lugar,
+         DATE_FORMAT(o.fecha, '%Y-%m-%d') AS fecha,
+         a.estado,
+         a.horas_trabajadas AS horas,
+         a.pago_total       AS total
+       ${where}
+       ORDER BY o.fecha DESC, a.id DESC`,
       params
     );
     return filas;

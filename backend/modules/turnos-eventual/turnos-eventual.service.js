@@ -61,9 +61,23 @@ const TurnosEventualService = {
       trabajadorId = trabajador.id;
     }
 
-    const filas = await TurnosEventualModel.liquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId);
+    const [filas, detalle] = await Promise.all([
+      TurnosEventualModel.liquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId),
+      TurnosEventualModel.detalleLiquidacion(empresaId, periodoId, tiposTrabajador, trabajadorId),
+    ]);
     // ponytail: SUM() sobre columnas DECIMAL vuelve como string en mysql2 (sin decimalNumbers) — castear antes de responder al cliente.
-    const lineas = filas.map((l) => ({ ...l, horas: Number(l.horas) || 0, total: Number(l.total) || 0 }));
+    const porTrabajador = new Map();
+    for (const d of detalle || []) {
+      const turno = { ...d, horas: Number(d.horas) || 0, total: Number(d.total) || 0 };
+      if (!porTrabajador.has(d.trabajador_id)) porTrabajador.set(d.trabajador_id, []);
+      porTrabajador.get(d.trabajador_id).push(turno);
+    }
+    const lineas = filas.map((l) => ({
+      ...l,
+      horas: Number(l.horas) || 0,
+      total: Number(l.total) || 0,
+      detalle: porTrabajador.get(l.trabajador_id) || [],
+    }));
     const total_general = lineas.reduce((s, l) => s + l.total, 0);
     return { periodo, lineas, total_general };
   },

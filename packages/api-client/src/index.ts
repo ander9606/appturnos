@@ -92,6 +92,7 @@ export type {
   PeriodosEventualActivos,
   SegmentoTurnoEventual,
   LineaLiquidacionEventual,
+  TurnoLiquidacionEventual,
   LiquidacionEventualResponse,
 } from './turnosEventual';
 export { cargosApi } from './cargos';
