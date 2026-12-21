@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { turnosApi, cargosApi } from '@api-client';
 import type { LiquidacionTurnosTrabajador, OfertaDetalle, PaginatedResponse, Asignacion, CrearOfertaPayload, ActualizarOfertaPayload, CrearPuestoPayload, CrearCargoPayload, ActualizarCargoPayload } from '@api-client';
 import type { CargoFuncion } from '@api-client';
+import { esYaPostulado } from './turnosUtils';
 import { useAuthStore } from '@/features/auth/useAuthStore';
 import { GRUPOS_KEY } from '@/features/grupos/useGrupos';
 import { bogotaToday } from '@/lib/formatters';
@@ -237,8 +238,12 @@ export function useConfirmar() {
 export function useAplicar() {
   const qc = useQueryClient();
   return useMutation({
+    // Un reintento tras timeout recibe 409 "ya postulado" aunque el primer intento sí funcionó: se toma como éxito.
     mutationFn: ({ ofertaId, puestoId }: { ofertaId: number; puestoId: number }) =>
-      turnosApi.aplicar(ofertaId, puestoId),
+      turnosApi.aplicar(ofertaId, puestoId).catch((err): Asignacion => {
+        if (esYaPostulado(err)) return {} as Asignacion;
+        throw err;
+      }),
     // Se devuelve la promesa: la mutación sigue "pendiente" hasta que el refetch trae el estado nuevo,
     // así el botón no reaparece pulsable con red lenta mientras la pantalla aún muestra el estado viejo.
     onSuccess: (data, { ofertaId }) => Promise.all([

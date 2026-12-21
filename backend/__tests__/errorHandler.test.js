@@ -21,6 +21,16 @@ beforeEach(() => {
 });
 
 describe('errorHandler', () => {
+  it('incluye el `codigo` del AppError en la respuesta y no lo inventa si no hay', () => {
+    const conCodigo = mockRes();
+    errorHandler(new AppError('Ya estás postulado a este puesto', 409, 'YA_POSTULADO'), mockReq('POST'), conCodigo, () => {});
+    expect(conCodigo.json).toHaveBeenCalledWith(expect.objectContaining({ codigo: 'YA_POSTULADO' }));
+
+    const sinCodigo = mockRes();
+    errorHandler(new AppError('Otro', 409), mockReq('POST'), sinCodigo, () => {});
+    expect(sinCodigo.json.mock.calls[0][0]).not.toHaveProperty('codigo');
+  });
+
   it('responds with its own status/message for an AppError, without touching Sentry', () => {
     const res = mockRes();
     errorHandler(new AppError('Ya existe un registro con esos datos', 409), mockReq('POST'), res, () => {});
