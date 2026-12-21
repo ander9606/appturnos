@@ -2,6 +2,7 @@
 
 const mysql = require('mysql2/promise');
 const logger = require('../utils/logger');
+const { medirPool } = require('../utils/medicion');
 
 /**
  * Pool de conexiones MySQL compartido por toda la app.
@@ -19,6 +20,9 @@ const pool = mysql.createPool({
   enableKeepAlive: true,
   dateStrings: true, // devuelve DATE/DATETIME como string, evita desfases de zona horaria
 });
+
+// Registra las consultas lentas y las esperas por conexión (ver utils/medicion.js; se apaga con MEDICION=0).
+medirPool(pool);
 
 /** Comprueba que la base responde: abre una conexión, hace ping y la devuelve al pool (también si falla). */
 async function ping() {

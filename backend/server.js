@@ -18,6 +18,7 @@ const PORT = Number(process.env.PORT) || 3001;
 app.set('trust proxy', 1);
 
 // ─── Middleware base ──────────────────────────────────────────
+app.use(require('./utils/medicion').medirPeticiones()); // peticiones lentas (ver utils/medicion.js)
 app.use(helmet());
 
 // CORS: en producción solo los orígenes explícitos de CORS_ORIGINS (CSV).
