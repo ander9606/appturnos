@@ -13,6 +13,8 @@ jest.mock('../instrument', () => ({ captureException: jest.fn() }));
 jest.mock('../utils/logger', () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }));
 
 process.env.JWT_SECRET = 'secreto-test';
+// Este test sustituye métodos del pool por mocks (getConnection…): la medición (utils/medicion.js) los envolvería. No es lo que se prueba aquí.
+process.env.MEDICION = '0';
 
 const mysql = require('mysql2/promise');
 const logger = require('../utils/logger');
