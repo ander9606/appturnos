@@ -16,6 +16,11 @@ const INTERVALO_MS = 30_000;
 const INTERVALO_RECONCILIACION_MS = 24 * 60 * 60 * 1000;
 
 function iniciarWorker() {
+  // No toca integracion_config.activo: apagarlo haría que la empresa empiece a pagar suscripción.
+  if (process.env.INTEGRACION_PAUSADA === '1') {
+    logger.warn('[integracion-worker] PAUSADO por INTEGRACION_PAUSADA=1 (no se encolan ni envían eventos)');
+    return null;
+  }
   const timer = setInterval(() => {
     IntegracionService.procesarCola().catch((err) =>
       logger.error('[integracion-worker]', err.message)

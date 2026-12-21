@@ -22,6 +22,8 @@ const SalientesService = {
 
   /** Encola un evento hacia logiq360. Best-effort: nunca lanza. */
   async emitir(empresaId, tipoEvento, payload) {
+    // ponytail: interruptor global por env — upgrade path: pausa por empresa en integracion_config
+    if (process.env.INTEGRACION_PAUSADA === '1') return;
     try {
       const cfg = await IntegracionModel.obtenerConfig(empresaId);
       if (!cfg || !cfg.activo) return;
