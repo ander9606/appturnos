@@ -30,7 +30,7 @@ module.exports = {
       );
       if (dup.length) {
         const AppError = require('../../../utils/AppError');
-        throw new AppError('Ya estás postulado a este puesto', 409);
+        throw new AppError('Ya estás postulado a este puesto', 409, 'YA_POSTULADO');
       }
       const [res] = await conn.query(
         `INSERT INTO asignaciones_turno (empresa_id, oferta_id, puesto_id, trabajador_id, estado)

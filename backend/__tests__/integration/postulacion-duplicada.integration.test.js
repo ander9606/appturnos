@@ -47,7 +47,7 @@ d('postulación duplicada concurrente (MySQL real)', () => {
     expect(intentos.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const fallos = intentos.filter((r) => r.status === 'rejected');
     expect(fallos).toHaveLength(4);
-    fallos.forEach((f) => expect(f.reason.statusCode ?? f.reason.status).toBe(409));
+    fallos.forEach((f) => { expect(f.reason.statusCode).toBe(409); expect(f.reason.codigo).toBe('YA_POSTULADO'); });
     expect(await cuenta()).toBe(1);
   });
 

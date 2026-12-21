@@ -158,7 +158,7 @@ async function apiFetch<T>(
   }));
 
   if (!json.success) {
-    throw new ApiError(json.message, undefined, res.status, json.detalles);
+    throw new ApiError(json.message, json.codigo, res.status, json.detalles);
   }
 
   return json.data;

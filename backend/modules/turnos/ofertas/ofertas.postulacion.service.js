@@ -127,7 +127,7 @@ module.exports = {
       Number(puestoId),
       trabajador.id
     );
-    if (existente) throw new AppError('Ya estás postulado a este puesto', 409);
+    if (existente) throw new AppError('Ya estás postulado a este puesto', 409, 'YA_POSTULADO');
 
     const id = await AsignacionesModel.crear(
       empresaOfertaId,

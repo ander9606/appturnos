@@ -83,6 +83,8 @@ export interface ApiResponse<T> {
   success: boolean;
   data: T;
   message: string;
+  /** Identificador estable de ciertos errores (p. ej. 'YA_POSTULADO'); ver AppError en el backend. */
+  codigo?: string;
   detalles?: ApiErrorDetalle[];
 }
 

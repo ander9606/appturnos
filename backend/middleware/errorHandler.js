@@ -68,6 +68,10 @@ function errorHandler(err, req, res, _next) {
     message: esOperacional ? error.message : 'Error interno del servidor',
   };
 
+  if (esOperacional && error.codigo) {
+    cuerpo.codigo = error.codigo;
+  }
+
   if (esOperacional && Array.isArray(error.detalles)) {
     cuerpo.detalles = error.detalles;
   }
