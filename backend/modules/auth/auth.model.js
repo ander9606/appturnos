@@ -69,6 +69,12 @@ const AuthModel = {
       'INSERT INTO refresh_tokens (usuario_id, token_hash, expira_at) VALUES (?, ?, ?)',
       [usuario_id, hashToken(token), expira_at]
     );
+    // Limpieza oportunista: los vencidos se rechazan igual; sin esto la tabla solo crece.
+    // ponytail: por usuario al emitir — upgrade path: job global si hay usuarios que nunca vuelven.
+    await pool.query(
+      'DELETE FROM refresh_tokens WHERE usuario_id = ? AND expira_at < NOW() - INTERVAL 1 DAY',
+      [usuario_id]
+    );
   },
 
   /**
