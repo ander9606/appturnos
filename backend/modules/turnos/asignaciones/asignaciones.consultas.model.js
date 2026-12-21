@@ -43,6 +43,23 @@ function construirGeofenceInfo(row) {
 
 // Grupo del turno (migración 120) para la etiqueta de las tarjetas: NULL si no tiene. `grupo_etiqueta` es cómo llama
 // la empresa del turno a sus grupos («Evento», «Obra»…; NULL = «Grupo»): un trabajador en dos empresas puede ver dos nombres.
+// Columnas de asignaciones_turno para LISTADOS: todas menos firma_digital
+// (base64, ~100 KB por fila). La firma solo se lee en el detalle.
+// ponytail: lista a mano — upgrade path: si agregas una columna a asignaciones_turno que un listado necesite, súmala aquí.
+const COLS_ASIGNACION_LISTADO = `a.id, a.empresa_id, a.oferta_id, a.puesto_id, a.trabajador_id, a.estado,
+  a.hora_ingreso_real, a.hora_egreso_real, a.latitud_ingreso, a.longitud_ingreso, a.device_ingreso,
+  a.sospechoso, a.latitud_egreso, a.longitud_egreso, a.contrato_pdf_url, a.horas_trabajadas,
+  a.pago_total, a.periodo_turno_id, a.pagado_at, a.created_at, a.pago_extra, a.rechazado_por,
+  a.rechazado_at, a.cancelado_por, a.cancelado_at, a.bono_monto, a.bono_motivo, a.bono_creado_por,
+  a.bono_creado_at, a.periodo_pago_id, a.compensacion_motivo, a.fallido_por, a.fallido_at,
+  a.fallido_aceptado_at, a.compensacion_propuesta, a.compensacion_propuesta_por,
+  a.compensacion_propuesta_at, a.compensacion_pago_anterior, a.compensacion_decision,
+  a.compensacion_decision_at, a.compensacion_alerta_at`;
+
+// La firma guardada del trabajador solo se usa para marcar salida (turno en_progreso):
+// en el resto de filas de "mis turnos" era la misma firma repetida N veces.
+const SELECT_FIRMA_GUARDADA_COL = "CASE WHEN a.estado = 'en_progreso' THEN t.firma_guardada END AS trabajador_firma_guardada";
+
 const SELECT_GRUPO_COLS = `o.grupo_id, (SELECT g.nombre FROM grupos_turno g WHERE g.id = o.grupo_id) AS grupo_nombre,
               (SELECT e.etiqueta_grupo FROM empresas e WHERE e.id = o.empresa_id AND o.grupo_id IS NOT NULL) AS grupo_etiqueta,`;
 // Descuentos que el trabajador ya aceptó sobre el turno (los mismos que resta la liquidación): con ellos, `pago_total`
@@ -96,7 +113,7 @@ module.exports = {
   /** Asignaciones de una oferta, con nombre del trabajador y cargo del puesto (para el detalle). */
   async listarPorOferta(empresaId, ofertaId) {
     const [filas] = await pool.query(
-      `SELECT a.*, t.nombre AS trabajador_nombre, t.apellido AS trabajador_apellido,
+      `SELECT ${COLS_ASIGNACION_LISTADO}, t.nombre AS trabajador_nombre, t.apellido AS trabajador_apellido,
               carg.codigo AS cargo_codigo, carg.nombre AS cargo_nombre
        FROM asignaciones_turno a
        JOIN trabajadores t ON t.id = a.trabajador_id
@@ -230,7 +247,7 @@ module.exports = {
     const whereSql = where.join(' AND ');
 
     const [filas] = await pool.query(
-      `SELECT a.*, o.titulo AS oferta_titulo, o.descripcion AS oferta_descripcion,
+      `SELECT ${COLS_ASIGNACION_LISTADO}, o.titulo AS oferta_titulo, o.descripcion AS oferta_descripcion,
               ${SELECT_GRUPO_COLS}
               ${SELECT_DESCUENTO_COL}
               o.fecha AS oferta_fecha, o.hora_inicio,
@@ -264,7 +281,7 @@ module.exports = {
               a.bono_monto, a.bono_motivo,
               a.compensacion_motivo, a.fallido_aceptado_at,
               a.compensacion_propuesta, a.compensacion_decision, a.compensacion_decision_at,
-              a.hora_ingreso_real, a.hora_egreso_real, a.firma_digital,
+              a.hora_ingreso_real, a.hora_egreso_real,
               a.latitud_ingreso, a.longitud_ingreso,
               a.latitud_egreso, a.longitud_egreso,
               a.device_ingreso, a.sospechoso, a.cancelado_por, a.cancelado_at,
@@ -278,7 +295,7 @@ module.exports = {
               emp.nombre AS empresa_nombre, emp.tipo_liquidacion AS empresa_tipo_liquidacion,
               p.tarifa_dia, p.cargo_id,
               carg.codigo AS cargo_codigo, carg.nombre AS cargo_nombre,
-              t.tipo AS trabajador_tipo, t.firma_guardada AS trabajador_firma_guardada,
+              t.tipo AS trabajador_tipo, ${SELECT_FIRMA_GUARDADA_COL},
               ${SELECT_GEOFENCE_COLS}
               cal.calificacion, cal.comentario AS calificacion_comentario,
               COALESCE(cd.firmado_trabajador, 0) AS contrato_firmado
@@ -310,7 +327,7 @@ module.exports = {
               a.bono_monto, a.bono_motivo,
               a.compensacion_motivo, a.fallido_aceptado_at,
               a.compensacion_propuesta, a.compensacion_decision, a.compensacion_decision_at,
-              a.hora_ingreso_real, a.hora_egreso_real, a.firma_digital,
+              a.hora_ingreso_real, a.hora_egreso_real,
               a.latitud_ingreso, a.longitud_ingreso,
               a.latitud_egreso, a.longitud_egreso,
               a.device_ingreso, a.sospechoso, a.cancelado_por, a.cancelado_at,
@@ -324,7 +341,7 @@ module.exports = {
               emp.nombre AS empresa_nombre, emp.tipo_liquidacion AS empresa_tipo_liquidacion,
               p.tarifa_dia, p.cargo_id,
               carg.codigo AS cargo_codigo, carg.nombre AS cargo_nombre,
-              t.tipo AS trabajador_tipo, t.firma_guardada AS trabajador_firma_guardada,
+              t.tipo AS trabajador_tipo, ${SELECT_FIRMA_GUARDADA_COL},
               ${SELECT_GEOFENCE_COLS}
               cal.calificacion, cal.comentario AS calificacion_comentario,
               COALESCE(cd.firmado_trabajador, 0) AS contrato_firmado

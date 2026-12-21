@@ -81,7 +81,8 @@ export interface Asignacion {
   latitud_egreso: number | null;
   longitud_egreso: number | null;
   sospechoso: 0 | 1; // otro trabajador marcó ingreso desde el mismo dispositivo y ubicación — posible buddy punching, solo auditoría
-  firma_digital: string | null;
+  /** Solo en el detalle (gestor); los listados no la traen — pesa ~100 KB. */
+  firma_digital?: string | null;
   created_at: string;
   /** Solo presente en listarPorUsuario (feed "Mis Turnos" multi-empresa del trabajador). */
   empresa_nombre?: string;
