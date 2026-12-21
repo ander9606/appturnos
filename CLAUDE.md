@@ -89,7 +89,7 @@ cd packages/api-client
 npm run type-check
 ```
 
-CI gates (`.github/workflows/`): backend `npm test` + `npm audit`; mobile and api-client `npm run type-check`; web `npm run build`. Run the matching command locally before pushing.
+CI gates (`.github/workflows/`): backend `npm test` + `npm audit`; mobile `npm run type-check` + `npm test`; api-client `npm run type-check`; web `npm run build`. Run the matching command locally before pushing.
 
 ## Environment Setup
 

@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Step1Basicos } from '@/features/turnos/crear/Step1Basicos';
 import { INITIAL, type WizardData } from '@/features/turnos/crear/types';
+import { bogotaToday } from '@/lib/formatters';
 
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
@@ -31,8 +32,9 @@ jest.mock('@api-client', () => ({
 }));
 jest.mock('@/lib/alertDialog', () => ({ showAlert: jest.fn() }));
 
+// Fechas de hoy, no fijas: el selector solo muestra los grupos del período actual, y con una fecha fija el test caduca.
 const FERIA = { id: 3, empresa_id: 1, nombre: 'Feria del Libro', descripcion: null, lugar: 'Corferias', latitud: 4.63, longitud: -74.09,
-  estado: 'activo', cerrado_at: null, created_at: '', total_turnos: 2, fecha_inicio: '2026-11-09', fecha_fin: '2026-11-10', fase: 'proximo' };
+  estado: 'activo', cerrado_at: null, created_at: '', total_turnos: 2, fecha_inicio: bogotaToday(), fecha_fin: bogotaToday(), fase: 'proximo' };
 
 let qc: QueryClient;
 let ultimo: WizardData;
