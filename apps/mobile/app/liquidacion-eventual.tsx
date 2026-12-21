@@ -20,7 +20,7 @@ import { useTheme } from '@/lib/theme';
 import { useRoleGuard } from '@/components/RoleGuard';
 import { useAuthStore } from '@/features/auth/useAuthStore';
 import { confirm } from '@/lib/confirmDialog';
-import type { LineaLiquidacionEventual, SegmentoTurnoEventual, TurnoLiquidacionEventual } from '@api-client';
+import type { LineaLiquidacionEventual, TurnoLiquidacionEventual } from '@api-client';
 
 const TIPO_LABELS: Record<'mensual' | 'quincenal' | 'semanal' | 'trimestral', string> = {
   mensual: 'Período mensual',
@@ -28,30 +28,6 @@ const TIPO_LABELS: Record<'mensual' | 'quincenal' | 'semanal' | 'trimestral', st
   semanal: 'Período semanal',
   trimestral: 'Período trimestral',
 };
-
-const SEGMENTO_LABELS: Record<SegmentoTurnoEventual, string> = {
-  turnos: 'Personal de apoyo',
-  nomina: 'Nómina (extra)',
-};
-
-function SegmentoToggle({ value, onChange }: { value: SegmentoTurnoEventual; onChange: (v: SegmentoTurnoEventual) => void }) {
-  const opciones: SegmentoTurnoEventual[] = ['turnos', 'nomina'];
-  return (
-    <View className="flex-row bg-violet-50 rounded-2xl p-1 mx-5 mt-2 mb-1">
-      {opciones.map((op) => (
-        <Pressable
-          key={op}
-          onPress={() => onChange(op)}
-          className={`flex-1 py-2 rounded-xl items-center ${value === op ? 'bg-violet-700' : ''}`}
-        >
-          <Text className={`text-sm font-semibold ${value === op ? 'text-white' : 'text-violet-700'}`}>
-            {SEGMENTO_LABELS[op]}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 function cop(n: number): string {
   return '$' + Math.round(n).toLocaleString('es-CO');
@@ -127,9 +103,9 @@ export default function LiquidacionEventualScreen() {
   const theme = useTheme();
   const rol = useAuthStore((s) => s.usuario?.rol);
   const esTrabajador = rol === 'trabajador_nomina';
-  const [segmento, setSegmento] = useState<SegmentoTurnoEventual>(esTrabajador ? 'nomina' : 'turnos');
   const { data: periodos, isLoading: loadingPeriodo, refetch: refetchPeriodo } = usePeriodosEventual();
-  const periodo = periodos?.[segmento];
+  // Solo trabajadores de nómina: el personal de apoyo se liquida en /liquidacion-turnos.
+  const periodo = periodos?.nomina;
   const { data: liquidacion, isLoading: loadingLiq, refetch: refetchLiq, isRefetching } = useLiquidacionEventual(periodo?.id ?? null);
   const liquidarMutation = useLiquidarEventual();
 
@@ -168,7 +144,6 @@ export default function LiquidacionEventualScreen() {
       />
 
       <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
-        {!esTrabajador && <SegmentoToggle value={segmento} onChange={setSegmento} />}
         {isLoading ? (
           <SkeletonList style={{ paddingHorizontal: 16, paddingTop: 12 }} />
         ) : !periodo ? (
