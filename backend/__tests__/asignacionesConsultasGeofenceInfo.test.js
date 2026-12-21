@@ -99,13 +99,29 @@ describe('AsignacionesModel — firma_guardada en listados "mis-turnos"', () => 
     pool.query.mockResolvedValue([[filaTipoLibre]]);
     await AsignacionesModel.listarPorTrabajador(1, 1);
     const sql = pool.query.mock.calls[0][0];
-    expect(sql).toMatch(/t\.firma_guardada AS trabajador_firma_guardada/);
+    // Solo en la fila en_progreso (la única que marca egreso): no repetir ~100 KB por fila.
+    expect(sql).toMatch(/CASE WHEN a\.estado = 'en_progreso' THEN t\.firma_guardada END AS trabajador_firma_guardada/);
+    expect(sql).not.toMatch(/firma_digital/);
   });
 
   test('listarPorUsuario consulta trabajadores.firma_guardada', async () => {
     pool.query.mockResolvedValue([[filaTipoLibre]]);
     await AsignacionesModel.listarPorUsuario(1);
     const sql = pool.query.mock.calls[0][0];
-    expect(sql).toMatch(/t\.firma_guardada AS trabajador_firma_guardada/);
+    // Solo en la fila en_progreso (la única que marca egreso): no repetir ~100 KB por fila.
+    expect(sql).toMatch(/CASE WHEN a\.estado = 'en_progreso' THEN t\.firma_guardada END AS trabajador_firma_guardada/);
+    expect(sql).not.toMatch(/firma_digital/);
+  });
+});
+
+// Los listados de gestor usaban a.* y traían firma_digital (base64) en cada fila.
+describe('AsignacionesModel — listados sin firma_digital', () => {
+  test('listar y listarPorOferta no seleccionan a.* ni firma_digital', async () => {
+    pool.query.mockResolvedValue([[{ total: 0 }]]);
+    await AsignacionesModel.listar(1, { limit: 10, offset: 0 });
+    await AsignacionesModel.listarPorOferta(1, 1);
+    for (const [sql] of [pool.query.mock.calls[0], pool.query.mock.calls[2]]) {
+      expect(sql).not.toMatch(/a\.\*|firma_digital/);
+    }
   });
 });
