@@ -147,3 +147,16 @@ export function cuentaComoGanancia(a: TurnoParaTotales): boolean {
   return (a.estado === 'completado' || a.estado === 'fallido') && !turnoEnEspera(a);
 }
 
+
+// ── Postulación ───────────────────────────────────────────────────────────
+
+/**
+ * ¿El error de `aplicar` es "ya estabas postulado a este puesto"? Pasa cuando la app reintenta tras un timeout:
+ * el primer intento sí llegó al servidor, así que para el usuario la postulación está hecha — no es un error.
+ * Es un 409 con ese mensaje (otros 409, como "sin plazas" u "oferta cerrada", siguen siendo errores de verdad).
+ * ponytail: se reconoce por el mensaje — upgrade path: un `code` propio en AppError y comparar por él.
+ */
+export function esYaPostulado(err: unknown): boolean {
+  const e = err as { status?: number; message?: string } | null;
+  return e?.status === 409 && e.message === 'Ya estás postulado a este puesto';
+}

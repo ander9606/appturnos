@@ -1,4 +1,4 @@
-import { getWeekDays, toISODate, getEstadoConfig, turnoEnEspera, cuentaComoGanancia } from '../turnosUtils';
+import { getWeekDays, toISODate, getEstadoConfig, turnoEnEspera, cuentaComoGanancia, esYaPostulado } from '../turnosUtils';
 import { bogotaToday } from '@/lib/formatters';
 import type { EstadoAsignacion } from '@api-client';
 import { ESTADOS_ASIGNACION } from '@api-client';
@@ -79,3 +79,22 @@ describe('turnos en espera de autorización (propuesta de compensación sin resp
   });
 });
 
+
+describe('esYaPostulado', () => {
+  const err = (status: number, message: string) => Object.assign(new Error(message), { status });
+
+  test('el 409 "ya postulado" (reintento tras timeout) cuenta como éxito', () => {
+    expect(esYaPostulado(err(409, 'Ya estás postulado a este puesto'))).toBe(true);
+  });
+
+  test('otros 409 siguen siendo errores de verdad', () => {
+    expect(esYaPostulado(err(409, 'Este puesto ya no tiene plazas disponibles'))).toBe(false);
+    expect(esYaPostulado(err(409, 'La oferta no está abierta a postulaciones'))).toBe(false);
+  });
+
+  test('el mismo texto con otro código, o algo que no es un error, no cuenta', () => {
+    expect(esYaPostulado(err(500, 'Ya estás postulado a este puesto'))).toBe(false);
+    expect(esYaPostulado(null)).toBe(false);
+    expect(esYaPostulado(undefined)).toBe(false);
+  });
+});
