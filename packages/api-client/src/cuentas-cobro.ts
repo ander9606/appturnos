@@ -1,5 +1,20 @@
 import { api } from './client';
 
+/**
+ * Avance del trabajador en un grupo de turnos, calculado al generar la cuenta. Cuenta solo SUS turnos del grupo
+ * (confirmados, en curso, completados o fallidos), no los de otras personas.
+ */
+export interface GrupoProgreso {
+  /** Turnos suyos en el grupo. */
+  total: number;
+  /** Los que caen dentro del período de la cuenta. */
+  en_periodo: number;
+  /** Los que quedan después del período (para la siguiente cuenta). */
+  despues: number;
+  /** Fecha (YYYY-MM-DD) del siguiente turno después del período; null si no hay. */
+  proxima: string | null;
+}
+
 export interface CuentaCobroItem {
   asignacion_id: number;
   fecha: string;
@@ -17,6 +32,8 @@ export interface CuentaCobroItem {
   /** Grupo de turnos del turno cuando se generó la cuenta (queda fijo aunque luego renombren el grupo). Ausente si no tenía. */
   grupo_id?: number | null;
   grupo_nombre?: string | null;
+  /** Avance del trabajador en ese grupo; solo viene en cuentas generadas con rango cerrado y grupos. */
+  grupo_progreso?: GrupoProgreso | null;
 }
 
 export interface CuentaCobroResumen {

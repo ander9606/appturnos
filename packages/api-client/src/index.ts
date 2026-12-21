@@ -135,7 +135,7 @@ export type { Ausencia, TipoAusencia, EstadoAusencia, CrearAusenciaPayload } fro
 export { contratosApi } from './contratos';
 export type { Contrato, ContratoResumen } from './contratos';
 export { cuentasCobroApi } from './cuentas-cobro';
-export type { CuentaCobro, CuentaCobroResumen, CuentaCobroItem } from './cuentas-cobro';
+export type { CuentaCobro, CuentaCobroResumen, CuentaCobroItem, GrupoProgreso } from './cuentas-cobro';
 export { notificacionesApi } from './notificaciones';
 export type { Notificacion, ListarNotificacionesResponse } from './notificaciones';
 export { novedadesApi } from './novedades';
