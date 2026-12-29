@@ -3,8 +3,8 @@
 const ReportesModel = require('./reportes.model');
 const TrabajadoresModel = require('../trabajadores/trabajadores.model');
 const EmpresasModel = require('../empresas/empresas.model');
-const AusenciasModel = require('../ausencias/ausencias.model');
-const { pagoVacaciones } = require('../nomina/liquidacion/liquidacion.service');
+const RegistrosModel = require('../nomina/registros/registros.model');
+const { pagoVacaciones, vacacionesEnRango } = require('../nomina/liquidacion/liquidacion.service');
 const AppError = require('../../utils/AppError');
 const { armarReporteGrupos } = require('./reportes.grupos');
 const { generarInsightsTurnos, generarInsightsNomina, generarInsightsPersonas, UMBRALES } = require('./reportes.insights');
@@ -90,21 +90,32 @@ const ReportesService = {
     let costo = 0;
     let horasExtra = 0;
 
-    // Vacaciones (art. 192 CST): mismo cálculo que la liquidación. Solo cuentan los días ya
-    // registrados como 'vacacion' (se rellenan al cerrar el período).
-    // ponytail: no estima los días aún sin registro de un período abierto — upgrade path: reusar vacacionesDelPeriodo de la liquidación.
-    const conVacaciones = filas.filter((f) => Number(f.dias_vacacion) > 0);
+    // Vacaciones (art. 192 CST): mismo cálculo que la liquidación. Cuentan los días ya
+    // registrados como 'vacacion' y, como en el estimado del período abierto, los días de
+    // vacaciones aprobadas que aún no tienen registro (se rellenan recién al cerrar).
+    const vac = await vacacionesEnRango(empresaId, desde, hasta, {
+      fechasConRegistro: () => RegistrosModel.listarFechasConRegistroEnRango(empresaId, desde, hasta),
+    });
+    const hayVacaciones = vac.inicio.size > 0 || filas.some((f) => Number(f.dias_vacacion) > 0);
     const pagosVacaciones = new Map();
-    if (conVacaciones.length && await EmpresasModel.obtenerTipoContrato(empresaId) === 'laboral') {
-      const inicio = new Map();
-      for (const v of await AusenciasModel.vacacionesAprobadasEnRango(empresaId, desde, hasta)) {
-        if (!inicio.has(v.trabajador_id) || v.fecha_inicio < inicio.get(v.trabajador_id)) inicio.set(v.trabajador_id, v.fecha_inicio);
+    if (hayVacaciones && await EmpresasModel.obtenerTipoContrato(empresaId) === 'laboral') {
+      // Quien está todo el rango de vacaciones no tiene registros: igual cuesta su sueldo y sus vacaciones.
+      for (const id of vac.sinRegistro.keys()) {
+        if (filas.some((f) => f.trabajador_id === id)) continue;
+        const t = await TrabajadoresModel.obtenerPorId(empresaId, id);
+        if (!t || t.tipo !== 'nomina') continue;
+        filas.push({
+          trabajador_id: t.id, nombre: t.nombre, apellido: t.apellido, salario_base: t.salario_base, tarifa_hora: t.tarifa_hora,
+          horas_ordinarias: 0, horas_extra_diurnas: 0, horas_extra_nocturnas: 0, horas_nocturnas: 0, horas_festivo: 0,
+          dias_vacacion: 0, primer_dia_vacacion: null,
+        });
       }
-      for (const f of conVacaciones) {
-        pagosVacaciones.set(f.trabajador_id, await pagoVacaciones(
-          empresaId, f, valorHora(f), f.salario_base != null,
-          inicio.get(f.trabajador_id) ?? f.primer_dia_vacacion, Number(f.dias_vacacion),
-        ));
+      for (const f of filas) {
+        const dias = Math.min(diasRango, (Number(f.dias_vacacion) || 0) + (vac.sinRegistro.get(f.trabajador_id) ?? 0));
+        const inicio = vac.inicio.get(f.trabajador_id) ?? f.primer_dia_vacacion;
+        if (dias > 0 && inicio) {
+          pagosVacaciones.set(f.trabajador_id, await pagoVacaciones(empresaId, f, valorHora(f), f.salario_base != null, inicio, dias));
+        }
       }
     }
 
