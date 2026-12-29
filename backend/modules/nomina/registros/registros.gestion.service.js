@@ -6,6 +6,7 @@ const PeriodosService = require('../periodos/periodos.service');
 const TrabajadoresModel = require('../../trabajadores/trabajadores.model');
 const CompensatoriosService = require('../compensatorios/compensatorios.service');
 const NotificacionesService = require('../../notificaciones/notificaciones.service');
+const AusenciasModel = require('../../ausencias/ausencias.model');
 const { calcularHoras } = require('../../../utils/laboralUtils');
 const { validarSesiones, calcularHorasSesiones } = require('../../../utils/sesionesUtils');
 const AppError = require('../../../utils/AppError');
@@ -295,7 +296,8 @@ const RegistrosGestionService = {
   /**
    * Al cerrar un período: cada día del rango sin NINGÚN registro, para un
    * trabajador que marca jornada (tipo nomina/ambos), se rellena como
-   * 'descanso' — sin horario, sin novedad. Así ningún día queda sin
+   * 'descanso' — sin horario, sin novedad — o como 'vacacion' si cae en
+   * unas vacaciones aprobadas (tabla ausencias), que no paga auxilio. Así ningún día queda sin
    * clasificar, y un domingo/festivo vacío no se confunde después con un día
    * "pendiente de revisar" ni dispara nada por accidente (crearSiCorresponde
    * ya no genera compensatorio para tipo_dia != 'ordinario').
@@ -319,6 +321,11 @@ const RegistrosGestionService = {
     // Nunca un día que todavía no ha ocurrido (cerrar un período antes de su fecha_fin).
     const hasta = periodo.fecha_fin < hoyISO() ? periodo.fecha_fin : hoyISO();
 
+    // Días de vacaciones aprobadas → 'vacacion' (no 'descanso'): así no pagan auxilio de transporte.
+    const vacaciones = await AusenciasModel.vacacionesAprobadasEnRango(empresaId, periodo.fecha_inicio, hasta);
+    const enVacaciones = (trabajadorId, fecha) =>
+      vacaciones.some((v) => v.trabajador_id === trabajadorId && v.fecha_inicio <= fecha && fecha <= v.fecha_fin);
+
     let creados = 0;
     for (const trabajadorId of trabajadorIds) {
       for (let fecha = periodo.fecha_inicio; fecha <= hasta; fecha = diaSiguiente(fecha)) {
@@ -329,7 +336,8 @@ const RegistrosGestionService = {
             hora_entrada: null, hora_salida: null,
             horas_ordinarias: 0, horas_extra_diurnas: 0, horas_extra_nocturnas: 0,
             horas_nocturnas: 0, horas_festivo: 0, es_festivo: 0,
-            novedad: null, tipo_dia: 'descanso', jornada_continua: false, horas_acumuladas_semana: 0,
+            novedad: null, tipo_dia: enVacaciones(trabajadorId, fecha) ? 'vacacion' : 'descanso',
+            jornada_continua: false, horas_acumuladas_semana: 0,
           });
           creados++;
         } catch (err) {

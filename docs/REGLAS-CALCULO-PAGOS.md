@@ -71,6 +71,13 @@ Después de marcar salida, el trabajador puede pedir reingreso con un motivo. Si
 - Toda creación o corrección recalcula las horas con las mismas reglas del marcaje.
 - **Tipo de día**: `ordinario`, `descanso`, `compensatorio`, `incapacidad`, `vacacion`, `licencia` o `ausencia`.
 
+### Vacaciones
+
+- Las registra el gestor (o las pide el trabajador y el gestor las aprueba) con fechas libres: pueden empezar a futuro, cruzar períodos y cambiar de año.
+- Mientras duran, el trabajador **no puede marcar ingreso**. Si vuelve antes, el gestor las acorta ("Volvió hoy") o las anula.
+- Al cerrar cada período, los días sin registro que caen en unas vacaciones aprobadas quedan como `vacacion` (no como `descanso`), así que no suman auxilio de transporte (ver §6, paso 4).
+- La app muestra los **días hábiles** del rango (lunes a sábado, sin domingos ni festivos), los festivos que caen dentro y el día de regreso.
+
 ### Avisos automáticos
 
 - **Horas extra**: si un trabajador con jornada abierta empieza a acumular horas extra, se le avisa a él y a los gestores una sola vez.

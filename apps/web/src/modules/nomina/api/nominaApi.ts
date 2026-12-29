@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/axios';
-import type { EstadoPeriodo, TipoPeriodo, TipoDia, TipoDescuento, EstadoDescuento, EstadoCompensatorio } from '../types';
+import type { EstadoPeriodo, TipoPeriodo, TipoDia, TipoDescuento, EstadoDescuento, EstadoCompensatorio, Ausencia, TipoAusencia } from '../types';
 
 export const nominaApi = {
   listarPeriodos: (params?: { estado?: EstadoPeriodo; fecha_desde?: string; fecha_hasta?: string; page?: number; limit?: number; conTotales?: boolean }) =>
@@ -44,6 +44,24 @@ export const nominaApi = {
 
   exportarLiquidacion: (periodoId: number) =>
     api.get(`/nomina/liquidacion/${periodoId}/export`, { responseType: 'blob' }),
+
+  // Ausencias (vacaciones, permisos…) — viven en /ausencias; el gestor ve las de toda la empresa.
+  listarAusencias: () =>
+    api.get<{ data: { data: Ausencia[] } }>('/ausencias', { params: { limit: 100 } }).then(r => r.data.data.data),
+  /** El gestor la registra para un trabajador y queda aprobada de una vez. */
+  registrarAusencia: (data: { trabajador_id: number; tipo: TipoAusencia; fecha_inicio: string; fecha_fin: string; motivo?: string }) =>
+    api.post('/ausencias', data).then(r => r.data),
+  resolverAusencia: (id: number, estado: 'aprobada' | 'rechazada') =>
+    api.patch(`/ausencias/${id}/estado`, { estado }).then(r => r.data),
+  /** Volvió antes: `fecha_fin` es su nuevo último día de ausencia. */
+  acortarAusencia: (id: number, fecha_fin: string) =>
+    api.patch(`/ausencias/${id}/fin`, { fecha_fin }).then(r => r.data),
+  anularAusencia: (id: number) =>
+    api.patch(`/ausencias/${id}/anular`).then(r => r.data),
+  /** Activos de nómina y 'ambos' (el filtro tipo del backend es exacto, así que se filtra aquí). */
+  listarTrabajadoresConVacaciones: () =>
+    api.get('/trabajadores', { params: { activo: true, limit: 100 } })
+      .then(r => (r.data.data.data as { id: number; nombre: string; apellido: string; cargo: string | null; tipo: string }[]).filter(t => t.tipo !== 'turnos')),
 
   listarTrabajadores: () =>
     api.get('/trabajadores', { params: { tipo: 'nomina', activo: true, limit: 100 } }).then(r => r.data),

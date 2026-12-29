@@ -10,6 +10,7 @@ const EmpresasModel = require('../../empresas/empresas.model');
 const CompensatoriosService = require('../compensatorios/compensatorios.service');
 const NotificacionesService = require('../../notificaciones/notificaciones.service');
 const NotificacionesModel = require('../../notificaciones/notificaciones.model');
+const AusenciasModel = require('../../ausencias/ausencias.model');
 const { ahoraColombiaSQL } = require('../../../utils/fechaColombia');
 const { haversineMetros } = require('../../../utils/geoUtils');
 const { buscarMatch, VENTANA_SEG: SOSPECHA_VENTANA_SEG } = require('../../../utils/marcajeSospechoso');
@@ -184,10 +185,17 @@ const RegistrosMarcajeService = {
   async marcarEntrada(empresaId, usuario, { latitud, longitud, device_id: deviceId } = {}) {
     const trabajadorId = await resolverTrabajadorPropio(empresaId, usuario.sub);
     const trabajador   = await TrabajadoresModel.obtenerPorId(empresaId, trabajadorId);
+    const hoy = hoyISO();
+
+    // De vacaciones no se marca: si volvió antes, el gestor acorta la ausencia (PATCH /ausencias/:id/fin).
+    const vacacion = await AusenciasModel.vacacionAprobadaEn(empresaId, trabajadorId, hoy);
+    if (vacacion) {
+      const fin = new Date(`${vacacion.fecha_fin}T00:00:00Z`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+      throw new AppError(`Estás de vacaciones hasta el ${fin}. Si ya volviste, pide a tu gestor que acorte tus vacaciones.`, 409);
+    }
 
     await validarGeofence(empresaId, trabajador, latitud, longitud);
 
-    const hoy = hoyISO();
     const horaEntrada = ahoraHHMMSS();
 
     // Turno que cruza la medianoche: si el de ayer sigue abierto (entrada sin salida) y empezó

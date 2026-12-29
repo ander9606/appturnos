@@ -30,6 +30,7 @@ import { useTheme } from '@/lib/theme';
 import { useSingleFlight } from '@/lib/useSingleFlight';
 import { formatCOP } from '@/lib/formatters';
 import { useRoleGuard } from '@/components/RoleGuard';
+import { VacacionesBanner } from '@/features/ausencias/VacacionesBanner';
 
 // ── Constantes ───────────────────────────────────────────────────────────────
 
@@ -53,6 +54,7 @@ export default function NominaIngresoScreen() {
     estadoHoy,
     registroHoy,
     todayISO,
+    vacacion,
     periodoActivo,
     isMutating,
     handleEntrada,
@@ -218,6 +220,14 @@ export default function NominaIngresoScreen() {
                 <Ionicons name="enter-outline" size={48} color={COLORS.success} />
                 <Text className="text-sm font-bold text-success mt-1">Reingreso ok</Text>
               </View>
+            ) : estadoHoy === 'vacaciones' ? (
+              <View
+                className="w-44 h-44 rounded-full items-center justify-center"
+                style={{ backgroundColor: alpha(COLORS.success, 0.09), borderWidth: 3, borderColor: alpha(COLORS.success, 0.27) }}
+              >
+                <Ionicons name="sunny-outline" size={48} color={COLORS.success} />
+                <Text className="text-sm font-bold text-success mt-1">Vacaciones</Text>
+              </View>
             ) : estadoHoy === 'compensatorio' ? (
               <View
                 className="w-44 h-44 rounded-full items-center justify-center"
@@ -281,6 +291,9 @@ export default function NominaIngresoScreen() {
           (estadoHoy === 'sin_registro' || estadoHoy === 'reingreso_aprobado' || estadoHoy === 'en_jornada') && (
           <UbicacionLibreIndicator estado={ubicacionLibre.estado} onReintentar={ubicacionLibre.reintentar} />
         )}
+
+        {/* ── Vacaciones aprobadas — el backend bloquea el ingreso ──── */}
+        {estadoHoy === 'vacaciones' && vacacion && <VacacionesBanner ausencia={vacacion.ausencia} enCurso />}
 
         {/* ── Día de descanso compensatorio — no debe marcar entrada ──── */}
         {estadoHoy === 'compensatorio' && (

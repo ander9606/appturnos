@@ -18,7 +18,7 @@ import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/lib/theme';
-import { getInitials } from '@/lib/formatters';
+import { getInitials, formatShortDate } from '@/lib/formatters';
 import {
   useDashboardAsistencia,
   type FilaDashboard,
@@ -71,9 +71,11 @@ function calzaFiltro(fila: FilaDashboard, filtro: Filtro): boolean {
 
 function FilaTrabajador({ fila }: { fila: FilaDashboard }) {
   const cfg         = ESTADO_CONFIG[fila.estado];
-  const tipoDiaLabel = fila.registroHoy?.tipo_dia && fila.registroHoy.tipo_dia !== 'ordinario'
-    ? TIPO_DIA_LABEL[fila.registroHoy.tipo_dia]
-    : null;
+  const tipoDiaLabel = fila.vacacionesHasta && !fila.horaEntrada
+    ? `Vacaciones hasta el ${formatShortDate(fila.vacacionesHasta)}`
+    : fila.registroHoy?.tipo_dia && fila.registroHoy.tipo_dia !== 'ordinario'
+      ? TIPO_DIA_LABEL[fila.registroHoy.tipo_dia]
+      : null;
 
   const enVivo = fila.registroHoy?.en_vivo === true;
   const horario = fila.horaEntrada

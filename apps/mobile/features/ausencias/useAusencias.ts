@@ -4,7 +4,7 @@ import type { EstadoAusencia, CrearAusenciaPayload } from '@api-client';
 
 const KEY = 'ausencias';
 
-export function useAusencias(params: { estado?: EstadoAusencia } = {}) {
+export function useAusencias(params: { estado?: EstadoAusencia; limit?: number } = {}) {
   return useQuery({
     queryKey: [KEY, params],
     queryFn: () => ausenciasApi.listar(params),
@@ -34,6 +34,22 @@ export function useActualizarEstadoAusencia() {
   return useMutation({
     mutationFn: ({ id, estado }: { id: number; estado: 'aprobada' | 'rechazada' }) =>
       ausenciasApi.actualizarEstado(id, estado),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+export function useAcortarAusencia() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, fecha_fin }: { id: number; fecha_fin: string }) => ausenciasApi.acortar(id, fecha_fin),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+export function useAnularAusencia() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => ausenciasApi.anular(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
   });
 }

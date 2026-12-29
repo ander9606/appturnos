@@ -25,6 +25,8 @@ export interface CrearAusenciaPayload {
   fecha_inicio: string;
   fecha_fin: string;
   motivo?: string;
+  /** Solo gestores: la registra para ese trabajador y queda aprobada de una vez. */
+  trabajador_id?: number;
 }
 
 export const ausenciasApi = {
@@ -43,6 +45,14 @@ export const ausenciasApi = {
 
   actualizarEstado(id: number, estado: 'aprobada' | 'rechazada'): Promise<Ausencia> {
     return api.patch<Ausencia>(`/api/ausencias/${id}/estado`, { estado });
+  },
+  /** Gestor: el trabajador volvió antes — `fecha_fin` es su nuevo último día de ausencia. */
+  acortar(id: number, fecha_fin: string): Promise<Ausencia> {
+    return api.patch<Ausencia>(`/api/ausencias/${id}/fin`, { fecha_fin });
+  },
+  /** Gestor: anula una ausencia ya aprobada. */
+  anular(id: number): Promise<Ausencia> {
+    return api.patch<Ausencia>(`/api/ausencias/${id}/anular`);
   },
 
   contarPendientes(): Promise<{ total: number }> {

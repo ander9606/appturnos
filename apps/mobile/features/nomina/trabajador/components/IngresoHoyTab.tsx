@@ -8,6 +8,8 @@ import type { PuntoMarcaje, DescansoCompensatorio } from '@api-client';
 import type { RegistroDiario } from '@api-client';
 import { MarcaPeriodoAnterior } from './MarcaPeriodoAnterior';
 import { CompensatorioBanner } from '../../compensatorios/CompensatorioBanner';
+import { VacacionesBanner } from '@/features/ausencias/VacacionesBanner';
+import type { Ausencia } from '@api-client';
 import { fmtHora, calcularElapsedLabel, horaEntradaMostrada, getJornadaLegalSemanal, type EstadoHoy, type ResumenPeriodoNomina } from '../nominaTrabajadorUtils';
 
 interface Props {
@@ -21,6 +23,7 @@ interface Props {
   horasPeriodoAnterior: number;
   registroHoy:    RegistroDiario | null;
   compensatorios: DescansoCompensatorio[];
+  vacacion:       { ausencia: Ausencia; enCurso: boolean } | null;
   isRefetching:   boolean;
   onRefresh:      () => void;
   primaryColor:   string;
@@ -45,6 +48,7 @@ export function IngresoHoyTab({
   horasPeriodoAnterior,
   registroHoy,
   compensatorios,
+  vacacion,
   isRefetching,
   onRefresh,
   primaryColor,
@@ -203,6 +207,7 @@ export function IngresoHoyTab({
 
       {/* ── Alertas compensatorios ───────────────────────── */}
       {compensatorios.length > 0 && <CompensatorioBanner compensatorios={compensatorios} />}
+      {vacacion && !vacacion.enCurso && <VacacionesBanner ausencia={vacacion.ausencia} enCurso={false} />}
 
       {/* ── Barra de horas semanales ─────────────────────── */}
       {(() => {
@@ -294,6 +299,8 @@ export function IngresoHoyTab({
             Tu responsable debe abrir un período para que puedas registrar horas.
           </Text>
         </View>
+      ) : estadoHoy === 'vacaciones' && vacacion ? (
+        <VacacionesBanner ausencia={vacacion.ausencia} enCurso />
       ) : estadoHoy === 'compensatorio' ? (
         <View className="rounded-2xl py-4 items-center px-4 gap-1" style={{ backgroundColor: alpha(ACCENT.violeta, 0.09) }}>
           <View className="flex-row items-center gap-2">

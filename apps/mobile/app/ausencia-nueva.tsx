@@ -1,16 +1,21 @@
 import { Text, TextInput } from '@/components/ui/Text';
 import { showAlert } from '@/lib/alertDialog';
 import { COLORS, alpha } from '@/lib/designTokens';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View, ScrollView, TouchableOpacity, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCrearAusencia } from '@/features/ausencias/useAusencias';
+import { resumenVacaciones } from '@/features/ausencias/vacaciones';
+import { useTrabajadores } from '@/features/equipo/useEquipo';
+import { useAuthStore } from '@/features/auth/useAuthStore';
 import { useTheme } from '@/lib/theme';
 import { showToast } from '@/lib/toast';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
+import { toISODate, formatShortDate } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import type { TipoAusencia } from '@api-client';
 
@@ -21,42 +26,74 @@ const TIPOS: { key: TipoAusencia; label: string }[] = [
   { key: 'otro',       label: 'Otro' },
 ];
 
-function isoDate(d: Date) { return d.toISOString().slice(0, 10); }
+const GESTORES = ['admin_empresa', 'jefe_turnos', 'jefe_nomina'];
 
+/**
+ * El trabajador solicita una ausencia (queda pendiente) o el gestor la registra para un
+ * trabajador y queda aprobada de una vez. Las fechas son libres (pueden cruzar períodos y
+ * el año): el backend bloquea el ingreso en vacaciones y las asienta al cerrar cada período.
+ */
 export default function AusenciaNuevaScreen() {
   const router = useRouter();
   const theme  = useTheme();
   const crear  = useCrearAusencia();
+  const rol    = useAuthStore((s) => s.usuario?.rol);
+  const esGestor = GESTORES.includes(rol ?? '');
 
-  const [tipo,      setTipo]      = useState<TipoAusencia>('vacaciones');
+  // Vacaciones: solo nómina — el personal de turnos presta servicios y no las tiene.
+  const tipos = rol === 'trabajador_turnos' ? TIPOS.filter((t) => t.key !== 'vacaciones') : TIPOS;
+  const [tipo,      setTipo]      = useState<TipoAusencia>(tipos[0].key);
   const [inicio,    setInicio]    = useState(new Date());
   const [fin,       setFin]       = useState(new Date());
   const [motivo,    setMotivo]    = useState('');
   const [picker,    setPicker]    = useState<'inicio' | 'fin' | null>(null);
+  const [trabajadorId, setTrabajadorId] = useState<number | null>(null);
+  const [busqueda,  setBusqueda]  = useState('');
+
+  const { data: trabajadoresResp } = useTrabajadores({ activo: true, enabled: esGestor });
+  const candidatos = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return (trabajadoresResp?.data ?? [])
+      .filter((t) => tipo !== 'vacaciones' || t.tipo !== 'turnos')
+      .filter((t) => !q || `${t.nombre} ${t.apellido}`.toLowerCase().includes(q));
+  }, [trabajadoresResp, busqueda, tipo]);
+  const elegido = candidatos.find((t) => t.id === trabajadorId) ?? null;
+
+  const desde = toISODate(inicio);
+  const hasta = toISODate(fin);
+  const resumen = tipo === 'vacaciones' && hasta >= desde ? resumenVacaciones(desde, hasta) : null;
 
   async function handleGuardar() {
-    if (isoDate(fin) < isoDate(inicio)) {
+    if (hasta < desde) {
       showAlert('Error', 'La fecha de fin no puede ser antes del inicio.');
       return;
     }
+    if (esGestor && !elegido) {
+      showAlert('Falta el trabajador', 'Elige a quién le registras la ausencia.', 'warning');
+      return;
+    }
     try {
-      await crear.mutateAsync({ tipo, fecha_inicio: isoDate(inicio), fecha_fin: isoDate(fin), motivo: motivo.trim() || undefined });
-      showToast('Tu solicitud fue enviada al gestor.');
+      await crear.mutateAsync({
+        tipo, fecha_inicio: desde, fecha_fin: hasta, motivo: motivo.trim() || undefined,
+        ...(esGestor ? { trabajador_id: elegido!.id } : {}),
+      });
+      showToast(esGestor ? 'Ausencia registrada y aprobada.' : 'Tu solicitud fue enviada al gestor.');
       router.back();
-    } catch {
-      showAlert('Error', 'No se pudo enviar la solicitud.');
+    } catch (err) {
+      showAlert('Error', apiErrorMessage(err, esGestor ? 'No se pudo registrar la ausencia.' : 'No se pudo enviar la solicitud.'));
     }
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['bottom']}>
-      <ScrollView contentContainerClassName="px-5 py-5 gap-5 pb-12" showsVerticalScrollIndicator={false}>
+      {esGestor && <Stack.Screen options={{ title: 'Registrar ausencia' }} />}
+      <ScrollView contentContainerClassName="px-5 py-5 gap-5 pb-12" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
         {/* Tipo */}
         <View className="gap-2">
           <Text className="text-sm font-semibold text-foreground">Tipo de ausencia</Text>
           <View className="flex-row flex-wrap gap-2">
-            {TIPOS.map(({ key, label }) => (
+            {tipos.map(({ key, label }) => (
               <TouchableOpacity
                 key={key}
                 onPress={() => setTipo(key)}
@@ -74,6 +111,49 @@ export default function AusenciaNuevaScreen() {
           </View>
         </View>
 
+        {/* Trabajador (solo gestor) */}
+        {esGestor && (
+          <View className="gap-2">
+            <Text className="text-sm font-semibold text-foreground">Trabajador</Text>
+            {elegido ? (
+              <TouchableOpacity
+                onPress={() => setTrabajadorId(null)}
+                className="bg-card border rounded-xl px-4 py-3 flex-row items-center justify-between"
+                style={{ borderColor: theme.primary }}
+                accessibilityLabel={`Cambiar trabajador, elegido ${elegido.nombre} ${elegido.apellido}`}
+              >
+                <Text className="text-sm font-medium text-foreground">{elegido.nombre} {elegido.apellido}</Text>
+                <Text className="text-xs" style={{ color: theme.primary }}>Cambiar</Text>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <TextInput
+                  value={busqueda}
+                  onChangeText={setBusqueda}
+                  placeholder="Buscar por nombre…"
+                  placeholderTextColor={COLORS.placeholder}
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground"
+                />
+                <View className="bg-card border border-border rounded-xl overflow-hidden">
+                  {candidatos.slice(0, 8).map((t, i) => (
+                    <TouchableOpacity
+                      key={t.id}
+                      onPress={() => setTrabajadorId(t.id)}
+                      className={`px-4 py-3 ${i > 0 ? 'border-t border-border' : ''}`}
+                    >
+                      <Text className="text-sm text-foreground">{t.nombre} {t.apellido}</Text>
+                      {t.cargo ? <Text className="text-xs text-muted-foreground">{t.cargo}</Text> : null}
+                    </TouchableOpacity>
+                  ))}
+                  {candidatos.length === 0 && (
+                    <Text className="px-4 py-3 text-xs text-muted-foreground">Sin coincidencias.</Text>
+                  )}
+                </View>
+              </>
+            )}
+          </View>
+        )}
+
         {/* Rango de fechas */}
         <View className="gap-2">
           <Text className="text-sm font-semibold text-foreground">Fechas</Text>
@@ -85,7 +165,7 @@ export default function AusenciaNuevaScreen() {
               <Ionicons name="calendar-outline" size={16} color={COLORS.mutedForeground} />
               <View>
                 <Text className="text-xs text-muted-foreground">Desde</Text>
-                <Text className="text-sm font-medium text-foreground">{isoDate(inicio)}</Text>
+                <Text className="text-sm font-medium text-foreground">{formatShortDate(desde)} {desde.slice(0, 4)}</Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -94,11 +174,19 @@ export default function AusenciaNuevaScreen() {
             >
               <Ionicons name="calendar-outline" size={16} color={COLORS.mutedForeground} />
               <View>
-                <Text className="text-xs text-muted-foreground">Hasta</Text>
-                <Text className="text-sm font-medium text-foreground">{isoDate(fin)}</Text>
+                <Text className="text-xs text-muted-foreground">Hasta (último día)</Text>
+                <Text className="text-sm font-medium text-foreground">{formatShortDate(hasta)} {hasta.slice(0, 4)}</Text>
               </View>
             </TouchableOpacity>
           </View>
+
+          {resumen && (
+            <View className="rounded-xl px-4 py-3 gap-1" style={{ backgroundColor: alpha(COLORS.success, 0.08) }}>
+              <Text className="text-sm font-semibold text-success">{resumen.habilesTexto}</Text>
+              {resumen.festivosTexto && <Text className="text-xs text-muted-foreground">{resumen.festivosTexto}</Text>}
+              <Text className="text-xs text-muted-foreground">Los domingos tampoco cuentan. Regresa el {resumen.regreso}.</Text>
+            </View>
+          )}
         </View>
 
         {/* Motivo */}
@@ -118,7 +206,7 @@ export default function AusenciaNuevaScreen() {
         </View>
 
         <Button
-          label={crear.isPending ? 'Enviando…' : 'Enviar solicitud'}
+          label={crear.isPending ? 'Guardando…' : esGestor ? 'Registrar y aprobar' : 'Enviar solicitud'}
           variant="primary"
           fullWidth
           loading={crear.isPending}
@@ -131,12 +219,15 @@ export default function AusenciaNuevaScreen() {
           mode="date"
           display="default"
           value={picker === 'inicio' ? inicio : fin}
-          minimumDate={picker === 'fin' ? inicio : new Date()}
+          // El gestor puede registrar una ausencia que ya empezó; el trabajador solo pide desde hoy.
+          minimumDate={picker === 'fin' ? inicio : esGestor ? undefined : new Date()}
           onChange={(_, date) => {
             setPicker(null);
             if (!date) return;
-            if (picker === 'inicio') setInicio(date);
-            else setFin(date);
+            if (picker === 'inicio') {
+              setInicio(date);
+              if (toISODate(date) > hasta) setFin(date);
+            } else setFin(date);
           }}
         />
       )}

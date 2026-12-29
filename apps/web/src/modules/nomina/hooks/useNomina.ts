@@ -326,3 +326,31 @@ export function useCorregirRegistro() {
     onError: (err: unknown) => toast.error(getErrMsg(err)),
   });
 }
+
+// ── Ausencias / vacaciones ──────────────────────────────────────────────
+const AUSENCIAS_KEY = ['nomina', 'ausencias'] as const;
+
+export function useAusencias() {
+  return useQuery({ queryKey: AUSENCIAS_KEY, queryFn: nominaApi.listarAusencias, staleTime: 60_000 });
+}
+
+export function useTrabajadoresConVacaciones(enabled: boolean) {
+  return useQuery({ queryKey: ['nomina', 'trabajadores-vacaciones'], queryFn: nominaApi.listarTrabajadoresConVacaciones, staleTime: 300_000, enabled });
+}
+
+/** Mutación de ausencias: refresca la lista y avisa con el mensaje del backend si falla. */
+function useMutacionAusencia<V>(fn: (v: V) => Promise<unknown>, ok: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => { qc.invalidateQueries({ queryKey: AUSENCIAS_KEY }); toast.success(ok); },
+    onError: (err: unknown) => toast.error(getErrMsg(err)),
+  });
+}
+
+export const useRegistrarAusencia = () => useMutacionAusencia(nominaApi.registrarAusencia, 'Ausencia registrada y aprobada');
+export const useResolverAusencia = () =>
+  useMutacionAusencia(({ id, estado }: { id: number; estado: 'aprobada' | 'rechazada' }) => nominaApi.resolverAusencia(id, estado), 'Solicitud resuelta');
+export const useAcortarAusencia = () =>
+  useMutacionAusencia(({ id, fecha_fin }: { id: number; fecha_fin: string }) => nominaApi.acortarAusencia(id, fecha_fin), 'Vacaciones acortadas: ya puede marcar ingreso');
+export const useAnularAusencia = () => useMutacionAusencia(nominaApi.anularAusencia, 'Ausencia anulada');

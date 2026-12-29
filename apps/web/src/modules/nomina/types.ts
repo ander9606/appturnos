@@ -164,3 +164,19 @@ export interface Trabajador {
   cedula: string;
   cargo: string | null;
 }
+
+export type TipoAusencia = 'vacaciones' | 'permiso' | 'incapacidad' | 'otro';
+export type EstadoAusencia = 'pendiente' | 'aprobada' | 'rechazada';
+
+export interface Ausencia {
+  id: number;
+  trabajador_id: number;
+  trabajador_nombre?: string;
+  trabajador_apellido?: string;
+  tipo: TipoAusencia;
+  fecha_inicio: string;
+  fecha_fin: string;
+  motivo: string | null;
+  estado: EstadoAusencia;
+  created_at: string;
+}
