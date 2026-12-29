@@ -54,6 +54,7 @@ export default function MiEmpresaScreen() {
       tipo_contrato:        'laboral' as TipoContrato,
       sumar_nocturnas_festivo: true,
       regla_domingo_habitual:  'ley',
+      vacaciones_sabado_habil: true,
       usa_grupos_turno:     false,
       etiqueta_grupo:       '',
     },
@@ -80,6 +81,7 @@ export default function MiEmpresaScreen() {
         tipo_contrato:        (empresa.tipo_contrato ?? 'laboral') as TipoContrato,
         sumar_nocturnas_festivo: Boolean(empresa.sumar_nocturnas_festivo ?? true),
         regla_domingo_habitual:  empresa.regla_domingo_habitual ?? 'ley',
+        vacaciones_sabado_habil: Boolean(empresa.vacaciones_sabado_habil ?? true),
         usa_grupos_turno:     Boolean(empresa.usa_grupos_turno),
         etiqueta_grupo:       empresa.etiqueta_grupo ?? '',
       });
@@ -104,6 +106,7 @@ export default function MiEmpresaScreen() {
         regla_domingo_habitual:  data.regla_domingo_habitual,
         // Solo si el admin los tocó: así guardar otros datos nunca pisa con valores viejos lo que
         // otro admin cambió, y quien no usa grupos guarda exactamente lo de siempre. Vacío = "Grupo" (null).
+        ...(dirtyFields.vacaciones_sabado_habil ? { vacaciones_sabado_habil: data.vacaciones_sabado_habil } : {}),
         ...(dirtyFields.usa_grupos_turno ? { usa_grupos_turno: data.usa_grupos_turno } : {}),
         ...(dirtyFields.etiqueta_grupo ? { etiqueta_grupo: data.etiqueta_grupo || null } : {}),
       });

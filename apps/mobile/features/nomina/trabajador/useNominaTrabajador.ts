@@ -155,6 +155,8 @@ export interface NominaTrabajadorState {
   todayISO:      string;
   /** Vacaciones aprobadas en curso, o las próximas (≤ 7 días). En curso bloquean el ingreso. */
   vacacion:      { ausencia: Ausencia; enCurso: boolean } | null;
+  /** Si el sábado cuenta como hábil al contar vacaciones (jornada de la empresa). */
+  sabadoHabil:   boolean;
 
   // Liquidación real (bruto/neto/descuentos) — la misma que ve el gestor, filtrada a su propia línea.
   miLiquidacion: LiquidacionLinea | undefined;
@@ -419,6 +421,7 @@ export function useNominaTrabajador(): NominaTrabajadorState {
     estadoHoy,
     todayISO,
     vacacion,
+    sabadoHabil: ausenciasResp?.sabado_habil ?? true,
     miLiquidacion,
     tipoContrato,
     misDescuentos,

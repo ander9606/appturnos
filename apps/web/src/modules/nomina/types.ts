@@ -87,6 +87,14 @@ export interface LiquidacionLinea {
   pago_extra_diurno: number;
   pago_extra_nocturno: number;
   pago_festivo: number;
+  /** Días del período que el trabajador estuvo de vacaciones aprobadas. */
+  dias_vacaciones?: number;
+  /**
+   * Lo variable que se le debe por esos días (art. 192 CST, promedio del último año): por tarifa_hora,
+   * sus horas; asalariado, solo el recargo nocturno habitual (el salario de esos días ya va en pago_ordinario).
+   * Suma al total (y a la base de aportes).
+   */
+  pago_vacaciones?: number;
   /** Multiplicador dominical/festivo aplicado (Ley 2466: 1.80 → 1.90 → 2.00 según fecha). */
   recargo_festivo: number;
   /** Multiplicador de la hora nocturna ordinaria: 0.35 asalariado (el sueldo ya paga la base), 1.35 por tarifa_hora. */

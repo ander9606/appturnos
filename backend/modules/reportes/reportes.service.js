@@ -2,6 +2,9 @@
 
 const ReportesModel = require('./reportes.model');
 const TrabajadoresModel = require('../trabajadores/trabajadores.model');
+const EmpresasModel = require('../empresas/empresas.model');
+const AusenciasModel = require('../ausencias/ausencias.model');
+const { pagoVacaciones } = require('../nomina/liquidacion/liquidacion.service');
 const AppError = require('../../utils/AppError');
 const { armarReporteGrupos } = require('./reportes.grupos');
 const { generarInsightsTurnos, generarInsightsNomina, generarInsightsPersonas, UMBRALES } = require('./reportes.insights');
@@ -83,9 +86,27 @@ const ReportesService = {
   async calcularNomina(empresaId, desde, hasta) {
     const filas = await ReportesModel.horasNominaPorTrabajador(empresaId, desde, hasta);
     const diasRango = diasComerciales(desde, hasta);
-    const desglose = { ordinario: 0, nocturno: 0, extras: 0, festivo: 0 };
+    const desglose = { ordinario: 0, nocturno: 0, extras: 0, festivo: 0, vacaciones: 0 };
     let costo = 0;
     let horasExtra = 0;
+
+    // Vacaciones (art. 192 CST): mismo cálculo que la liquidación. Solo cuentan los días ya
+    // registrados como 'vacacion' (se rellenan al cerrar el período).
+    // ponytail: no estima los días aún sin registro de un período abierto — upgrade path: reusar vacacionesDelPeriodo de la liquidación.
+    const conVacaciones = filas.filter((f) => Number(f.dias_vacacion) > 0);
+    const pagosVacaciones = new Map();
+    if (conVacaciones.length && await EmpresasModel.obtenerTipoContrato(empresaId) === 'laboral') {
+      const inicio = new Map();
+      for (const v of await AusenciasModel.vacacionesAprobadasEnRango(empresaId, desde, hasta)) {
+        if (!inicio.has(v.trabajador_id) || v.fecha_inicio < inicio.get(v.trabajador_id)) inicio.set(v.trabajador_id, v.fecha_inicio);
+      }
+      for (const f of conVacaciones) {
+        pagosVacaciones.set(f.trabajador_id, await pagoVacaciones(
+          empresaId, f, valorHora(f), f.salario_base != null,
+          inicio.get(f.trabajador_id) ?? f.primer_dia_vacacion, Number(f.dias_vacacion),
+        ));
+      }
+    }
 
     const detalle = filas.map((f) => {
       const vh = valorHora(f);
@@ -98,12 +119,14 @@ const ReportesService = {
         diasPeriodo: diasRango,
       });
       const extras = pago.pago_extra_diurno + pago.pago_extra_nocturno;
-      const total = redondear(ordinario + pago.pago_nocturno + extras + pago.pago_festivo);
+      const vacaciones = pagosVacaciones.get(f.trabajador_id) ?? 0;
+      const total = redondear(ordinario + pago.pago_nocturno + extras + pago.pago_festivo + vacaciones);
       const horas = (Number(f.horas_extra_diurnas) || 0) + (Number(f.horas_extra_nocturnas) || 0);
       desglose.ordinario += ordinario;
       desglose.nocturno += pago.pago_nocturno;
       desglose.extras += extras;
       desglose.festivo += pago.pago_festivo;
+      desglose.vacaciones += vacaciones;
       costo += total;
       horasExtra += horas;
       return { trabajador_id: f.trabajador_id, nombre: f.nombre, apellido: f.apellido, total, horas_extra: horas };

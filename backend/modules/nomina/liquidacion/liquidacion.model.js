@@ -32,6 +32,9 @@ const LiquidacionModel = {
                          AND r.hora_entrada IS NULL
                     THEN 1 ELSE 0
                   END) AS dias_sin_subsidio,
+              -- Vacaciones del período (pago según art. 192 CST, ver calcularPagoVacaciones).
+              SUM(CASE WHEN r.tipo_dia = 'vacacion' AND r.hora_entrada IS NULL THEN 1 ELSE 0 END) AS dias_vacacion,
+              MIN(CASE WHEN r.tipo_dia = 'vacacion' AND r.hora_entrada IS NULL THEN r.fecha END) AS primer_dia_vacacion,
               SUM(r.horas_ordinarias)      AS horas_ordinarias,
               SUM(r.horas_extra_diurnas)   AS horas_extra_diurnas,
               SUM(r.horas_extra_nocturnas) AS horas_extra_nocturnas,
@@ -46,6 +49,27 @@ const LiquidacionModel = {
       params
     );
     return filas;
+  },
+
+  /**
+   * Base para pagar vacaciones (art. 192 CST): lo ordinario devengado en [desde, hasta].
+   * Usa el valor hora congelado de cada registro (períodos cerrados) y, si no lo tiene,
+   * el actual (`vhActual`). Excluye extras y festivo: no entran en el salario de vacaciones.
+   */
+  async baseVacaciones(empresaId, trabajadorId, desde, hasta, vhActual) {
+    const [[fila]] = await pool.query(
+      `SELECT MIN(fecha) AS primer_registro,
+              SUM(horas_ordinarias * COALESCE(valor_hora_snapshot, ?)) AS valor_ordinarias,
+              SUM(horas_nocturnas  * COALESCE(valor_hora_snapshot, ?)) AS valor_nocturnas
+       FROM registros_diarios
+       WHERE empresa_id = ? AND trabajador_id = ? AND fecha BETWEEN ? AND ?`,
+      [vhActual, vhActual, empresaId, trabajadorId, desde, hasta]
+    );
+    return {
+      primerRegistro: fila?.primer_registro ?? null,
+      valorOrdinarias: Number(fila?.valor_ordinarias) || 0,
+      valorNocturnas: Number(fila?.valor_nocturnas) || 0,
+    };
   },
 };
 

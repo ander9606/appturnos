@@ -17,16 +17,20 @@ const TIPO_LABEL: Record<TipoAusencia, string> = {
   vacaciones: 'Vacaciones', permiso: 'Permiso', incapacidad: 'Incapacidad', otro: 'Otro',
 };
 
-const diaAntes = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const sumarDias = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const diaAntes = (iso: string) => sumarDias(iso, -1);
 
-/** Días hábiles (lunes a sábado, sin festivos), festivos del rango y día de regreso — igual que en móvil. */
-function ResumenVacaciones({ desde, hasta }: { desde: string; hasta: string }) {
-  const { habiles, festivos } = diasHabilesRango(desde, hasta);
+/**
+ * Días hábiles (sin domingos ni festivos; el sábado según la jornada de la empresa),
+ * festivos del rango y día de regreso — igual que en móvil.
+ */
+function ResumenVacaciones({ desde, hasta, sabadoHabil }: { desde: string; hasta: string; sabadoHabil: boolean }) {
+  const { habiles, festivos } = diasHabilesRango(desde, hasta, sabadoHabil);
   return (
     <div className="text-xs text-muted-foreground space-y-0.5">
       <p className="text-foreground">
-        <span className="font-semibold text-success-600">{habiles} día{habiles === 1 ? '' : 's'} hábil{habiles === 1 ? '' : 'es'}</span> (lunes a sábado)
-        {' · '}regresa el {fmtDiaSemana(diaHabilSiguiente(hasta))}
+        <span className="font-semibold text-success-600">{habiles} día{habiles === 1 ? '' : 's'} hábil{habiles === 1 ? '' : 'es'}</span> (lunes a {sabadoHabil ? 'sábado' : 'viernes'})
+        {' · '}regresa el {fmtDiaSemana(diaHabilSiguiente(hasta, sabadoHabil))}
       </p>
       {festivos.length > 0 && (
         <p>Festivos que no cuentan: {festivos.map(f => `${fmtDiaSemana(f.fecha)} (${f.nombre})`).join(', ')}</p>
@@ -43,7 +47,9 @@ type Accion = { tipo: 'volvio' | 'anular'; ausencia: Ausencia };
  * sus días quedan como 'vacacion' (ver ausencias.service.js del backend).
  */
 export function AusenciasTab() {
-  const { data = [], isLoading, isError, error, refetch } = useAusencias();
+  const { data: resp, isLoading, isError, error, refetch } = useAusencias();
+  const data = resp?.data ?? [];
+  const sabadoHabil = resp?.sabado_habil ?? true;
   const resolver = useResolverAusencia();
   const acortar = useAcortarAusencia();
   const anular = useAnularAusencia();
@@ -103,7 +109,7 @@ export function AusenciasTab() {
                       {a.estado === 'rechazada' && <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-danger-light text-danger">Rechazada / anulada</span>}
                     </div>
                     <p className="text-sm text-foreground">{fmtDate(a.fecha_inicio)} → {fmtDate(a.fecha_fin)}</p>
-                    {a.tipo === 'vacaciones' && a.estado !== 'rechazada' && <ResumenVacaciones desde={a.fecha_inicio} hasta={a.fecha_fin} />}
+                    {a.tipo === 'vacaciones' && a.estado !== 'rechazada' && <ResumenVacaciones desde={a.fecha_inicio} hasta={a.fecha_fin} sabadoHabil={sabadoHabil} />}
                     {a.motivo && <p className="text-xs text-muted-foreground">{a.motivo}</p>}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -153,6 +159,7 @@ export function AusenciasTab() {
 function RegistrarAusenciaModal({ onClose }: { onClose: () => void }) {
   const registrar = useRegistrarAusencia();
   const { data: trabajadores = [], isLoading } = useTrabajadoresConVacaciones(true);
+  const sabadoHabil = useAusencias().data?.sabado_habil ?? true;
   const hoy = bogotaToday();
   const [form, setForm] = useState({ trabajador_id: '', tipo: 'vacaciones' as TipoAusencia, fecha_inicio: hoy, fecha_fin: hoy, motivo: '' });
   const rangoValido = form.fecha_inicio && form.fecha_fin && form.fecha_fin >= form.fecha_inicio;
@@ -202,9 +209,14 @@ function RegistrarAusenciaModal({ onClose }: { onClose: () => void }) {
         </div>
         {form.tipo === 'vacaciones' && rangoValido && (
           <div className="rounded-lg bg-success-light px-3 py-2">
-            <ResumenVacaciones desde={form.fecha_inicio} hasta={form.fecha_fin} />
-            <p className="text-xs text-muted-foreground mt-0.5">Los domingos tampoco cuentan.</p>
+            <ResumenVacaciones desde={form.fecha_inicio} hasta={form.fecha_fin} sabadoHabil={sabadoHabil} />
+            <p className="text-xs text-muted-foreground mt-0.5">Los domingos{sabadoHabil ? '' : ' y sábados'} tampoco cuentan.</p>
           </div>
+        )}
+        {form.tipo === 'vacaciones' && rangoValido && form.fecha_inicio < sumarDias(hoy, 15) && (
+          <p role="note" className="rounded-lg bg-warning-light text-warning-text text-xs px-3 py-2">
+            La ley pide avisar las vacaciones con 15 días de anticipación (art. 187 CST). Si el trabajador las pidió, puedes continuar.
+          </p>
         )}
         <label className="block text-sm">
           <span className="text-muted-foreground">Motivo (opcional)</span>

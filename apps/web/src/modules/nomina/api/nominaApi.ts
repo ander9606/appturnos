@@ -46,8 +46,9 @@ export const nominaApi = {
     api.get(`/nomina/liquidacion/${periodoId}/export`, { responseType: 'blob' }),
 
   // Ausencias (vacaciones, permisos…) — viven en /ausencias; el gestor ve las de toda la empresa.
+  /** `sabado_habil`: si el sábado cuenta como hábil al contar vacaciones (jornada de la empresa). */
   listarAusencias: () =>
-    api.get<{ data: { data: Ausencia[] } }>('/ausencias', { params: { limit: 100 } }).then(r => r.data.data.data),
+    api.get<{ data: { data: Ausencia[]; sabado_habil?: boolean } }>('/ausencias', { params: { limit: 100 } }).then(r => r.data.data),
   /** El gestor la registra para un trabajador y queda aprobada de una vez. */
   registrarAusencia: (data: { trabajador_id: number; tipo: TipoAusencia; fecha_inicio: string; fecha_fin: string; motivo?: string }) =>
     api.post('/ausencias', data).then(r => r.data),

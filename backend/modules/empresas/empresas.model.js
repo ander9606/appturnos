@@ -25,7 +25,7 @@ const COLUMNAS_PUBLICAS = `id, nombre, slug, ciudad, plan, actividad,
 const COLUMNAS_ADMIN = `id, nombre, slug, nit, representante_nombre, representante_cedula, firma_representante_b64,
   ciudad, plan, actividad,
   logo_url, descripcion, telefono, email_empresa, direccion, acepta_postulaciones,
-  tipo_liquidacion, tipo_contrato, sumar_nocturnas_festivo, regla_domingo_habitual,
+  tipo_liquidacion, tipo_contrato, sumar_nocturnas_festivo, regla_domingo_habitual, vacaciones_sabado_habil,
   usa_grupos_turno, etiqueta_grupo, created_at`;
 
 const EmpresasModel = {
@@ -197,7 +197,7 @@ const EmpresasModel = {
    * escribe cifrada y con auditoría, vía actualizarFirmaConAuditoria.
    */
   async actualizarPorAdmin(empresaId, datos) {
-    const CAMPOS = ['nombre', 'nit', 'representante_nombre', 'representante_cedula', 'ciudad', 'descripcion', 'actividad', 'logo_url', 'telefono', 'email_empresa', 'direccion', 'acepta_postulaciones', 'tipo_liquidacion', 'tipo_contrato', 'sumar_nocturnas_festivo', 'regla_domingo_habitual', 'usa_grupos_turno', 'etiqueta_grupo'];
+    const CAMPOS = ['nombre', 'nit', 'representante_nombre', 'representante_cedula', 'ciudad', 'descripcion', 'actividad', 'logo_url', 'telefono', 'email_empresa', 'direccion', 'acepta_postulaciones', 'tipo_liquidacion', 'tipo_contrato', 'sumar_nocturnas_festivo', 'regla_domingo_habitual', 'vacaciones_sabado_habil', 'usa_grupos_turno', 'etiqueta_grupo'];
     const sets = [];
     const params = [];
     for (const campo of CAMPOS) {

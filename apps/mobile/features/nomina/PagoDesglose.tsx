@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import type { LiquidacionLinea } from '@api-client';
 import { CompositionBar } from '@/components/ui/CompositionBar';
-import { HOUR_TYPE_COLORS } from '@/lib/designTokens';
+import { COLORS, HOUR_TYPE_COLORS } from '@/lib/designTokens';
 import { formatCOP } from '@/lib/formatters';
 import { desglosePago, type ClaveConcepto } from './pagoDesglose';
 
@@ -18,6 +18,7 @@ const COLOR_CONCEPTO: Record<ClaveConcepto, string> = {
   extraDiurna: HOUR_TYPE_COLORS.extraDiurna,
   extraNocturna: HOUR_TYPE_COLORS.extraNocturna,
   festivo: HOUR_TYPE_COLORS.festivo,
+  vacaciones: COLORS.success,
 };
 
 export function PagoDesglose({ linea }: { linea: LiquidacionLinea }) {

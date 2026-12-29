@@ -76,7 +76,14 @@ Después de marcar salida, el trabajador puede pedir reingreso con un motivo. Si
 - Las registra el gestor (o las pide el trabajador y el gestor las aprueba) con fechas libres: pueden empezar a futuro, cruzar períodos y cambiar de año.
 - Mientras duran, el trabajador **no puede marcar ingreso**. Si vuelve antes, el gestor las acorta ("Volvió hoy") o las anula.
 - Al cerrar cada período, los días sin registro que caen en unas vacaciones aprobadas quedan como `vacacion` (no como `descanso`), así que no suman auxilio de transporte (ver §6, paso 4).
-- La app muestra los **días hábiles** del rango (lunes a sábado, sin domingos ni festivos), los festivos que caen dentro y el día de regreso.
+- La app muestra los **días hábiles** del rango (sin domingos ni festivos), los festivos que caen dentro y el día de regreso. El sábado cuenta o no según la jornada pactada (Concepto MinTrabajo 6510 de 2026): cada empresa elige en su configuración «Lunes a sábado» (la regla general) o «Lunes a viernes». Esto solo cambia el conteo de días hábiles, no lo que se paga.
+- Si el gestor las registra con menos de **15 días** de anticipación, la app le recuerda que la ley pide avisarlas con ese margen (art. 187 CST). Es solo un aviso: si el trabajador las pidió, puede continuar.
+- **Pago de los días de vacaciones** (solo contrato laboral; art. 192 CST): se pagan con el salario ordinario que el trabajador devengaba al salir a vacaciones y, si tiene una parte variable, con el promedio de lo devengado en el **año anterior** a la fecha en que empezaron (o en lo que lleve, si tiene menos de un año):
+  - **Con salario fijo**: el salario de esos días ya va en el salario del período (no se descuenta). Se suma aparte el promedio del **recargo nocturno habitual** (horas nocturnas ordinarias × valor hora × 0,35) del último año, por cada día de vacaciones.
+  - **Por tarifa por hora**: como no tiene salario fijo, se le paga el promedio diario de lo que ganó por horas el último año (ordinarias + nocturnas con su recargo) × los días de vacaciones del período.
+  - Las extras y los dominicales/festivos ocasionales no entran en el promedio. El valor de cada hora es el congelado del período en que se trabajó (si está cerrado) y, si no, el actual.
+  - Este pago suma al total devengado (y por eso a la base de salud y pensión) y aparece en el desglose como «Vacaciones · N días».
+- En un período **abierto**, los días de vacaciones aprobadas que aún no tienen registro ya se descuentan del auxilio de transporte en la liquidación estimada (y el trabajador aparece aunque todo el período esté de vacaciones), así el estimado coincide con lo que dará al cerrar.
 
 ### Avisos automáticos
 

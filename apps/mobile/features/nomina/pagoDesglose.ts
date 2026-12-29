@@ -2,7 +2,7 @@ import type { LiquidacionLinea, TipoDescuento } from '@api-client';
 import { formatCOP } from '@/lib/formatters';
 import { RECARGO_EXTRA } from './trabajador/nominaTrabajadorUtils';
 
-export type ClaveConcepto = 'base' | 'nocturno' | 'extraDiurna' | 'extraNocturna' | 'festivo';
+export type ClaveConcepto = 'base' | 'nocturno' | 'extraDiurna' | 'extraNocturna' | 'festivo' | 'vacaciones';
 
 export interface ConceptoPago {
   clave: ClaveConcepto;
@@ -67,6 +67,11 @@ export function desglosePago(l: LiquidacionLinea): DesglosePago {
     {
       clave: 'festivo', label: `Festivo y dominical · ${h(l.horas_festivo)}`, monto: Number(l.pago_festivo),
       formula: `${h(l.horas_festivo)} × ${vh} × ${x(l.recargo_festivo)}`,
+    },
+    {
+      // Por tarifa_hora: lo que ganó en promedio; asalariado: solo el recargo nocturno habitual (el sueldo ya corre).
+      clave: 'vacaciones', label: `Vacaciones · ${l.dias_vacaciones ?? 0} días`, monto: Number(l.pago_vacaciones ?? 0),
+      formula: `${l.salario_base != null ? 'Recargo nocturno habitual' : 'Lo que ganó por horas'} del último año ÷ días × ${l.dias_vacaciones ?? 0} días (art. 192 CST)`,
     },
   ].filter((c) => c.clave === 'base' || c.monto > 0) as ConceptoPago[];
 

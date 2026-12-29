@@ -142,6 +142,43 @@ export function RecargosSection({ control, sumar }: { control: Control<FormData>
           />
         </View>
       )}
+
+      {/* Concepto MinTrabajo 6510 de 2026: los 15 días hábiles se cuentan según la jornada pactada. */}
+      <View className="gap-2">
+        <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+          Jornada para contar las vacaciones
+        </Text>
+        <Controller
+          control={control}
+          name="vacaciones_sabado_habil"
+          render={({ field: { onChange, value } }) => (
+            <View className="gap-2" accessibilityRole="radiogroup">
+              {[
+                { value: true,  label: 'Lunes a sábado', detalle: 'El sábado cuenta como día hábil de vacaciones (la regla general).' },
+                { value: false, label: 'Lunes a viernes', detalle: 'Si la jornada pactada no incluye el sábado, no se descuenta de las vacaciones.' },
+              ].map((opt) => {
+                const active = value === opt.value;
+                return (
+                  <Pressable
+                    key={opt.label}
+                    onPress={() => onChange(opt.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    className={`rounded-2xl border px-4 py-3 active:opacity-70 ${
+                      active ? 'border-primary-500 bg-primary/10' : 'border-border bg-card'
+                    }`}
+                  >
+                    <Text className={`text-sm font-semibold ${active ? 'text-primary-500' : 'text-foreground'}`}>
+                      {opt.label}
+                    </Text>
+                    <Text className="text-xs text-muted-foreground mt-0.5">{opt.detalle}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        />
+      </View>
     </View>
   );
 }

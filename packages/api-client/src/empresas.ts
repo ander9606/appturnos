@@ -76,6 +76,8 @@ export interface Empresa extends EmpresaDirectorio {
   /** false = no se suman recargos nocturnos/festivos (solo se acumulan horas y se avisa al pasar 42 h). */
   sumar_nocturnas_festivo: boolean;
   regla_domingo_habitual: 'ley' | 'dos_meses';
+  /** Si el sábado cuenta como día hábil al contar vacaciones (jornada lunes a sábado). 0/1 desde la base. */
+  vacaciones_sabado_habil?: boolean | 0 | 1;
   /** Grupos de turnos encendidos para la empresa (0/1: así sale de la base). Los enciende su admin_empresa. */
   usa_grupos_turno?: 0 | 1;
   /** Cómo llama la empresa a un grupo ("Evento", "Obra"…). null = "Grupo". */
@@ -105,6 +107,7 @@ export interface ActualizarMiEmpresaPayload {
   tipo_contrato?: TipoContrato;
   sumar_nocturnas_festivo?: boolean;
   regla_domingo_habitual?: 'ley' | 'dos_meses';
+  vacaciones_sabado_habil?: boolean;
   usa_grupos_turno?: boolean;
   /** Vacío o null vuelve al nombre por defecto ("Grupo"). Máx. 40 caracteres. */
   etiqueta_grupo?: string | null;

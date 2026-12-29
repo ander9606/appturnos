@@ -10,6 +10,7 @@ const COLOR_CONCEPTO: Record<ClaveConcepto, string> = {
   extraDiurna: 'var(--color-hora-extra)',
   extraNocturna: 'var(--color-hora-extra-nocturna)',
   festivo: 'var(--color-hora-festivo)',
+  vacaciones: 'var(--color-success)',
 };
 
 /**

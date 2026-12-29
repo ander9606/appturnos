@@ -324,7 +324,7 @@ export function explicarHorasExtra(r: Registro): ExplicacionHorasExtra | null {
 
 // ── Desglose del pago (espejo de mobile: features/nomina/pagoDesglose.ts) ───────────────
 
-export type ClaveConcepto = 'base' | 'nocturno' | 'extraDiurna' | 'extraNocturna' | 'festivo';
+export type ClaveConcepto = 'base' | 'nocturno' | 'extraDiurna' | 'extraNocturna' | 'festivo' | 'vacaciones';
 export interface ConceptoPago { clave: ClaveConcepto; label: string; monto: number; formula: string }
 export interface DescuentoPago { clave: string; label: string; monto: number }
 export interface DesglosePago {
@@ -364,6 +364,9 @@ export function desglosePago(l: LiquidacionLinea): DesglosePago {
       formula: `${hrs(l.horas_extra_nocturnas)} × ${vh} × ${factor(RECARGO_EXTRA_NOCTURNA)}` },
     { clave: 'festivo', label: `Festivo y dominical · ${hrs(l.horas_festivo)}`, monto: Number(l.pago_festivo),
       formula: `${hrs(l.horas_festivo)} × ${vh} × ${factor(l.recargo_festivo)}` },
+    // Por tarifa_hora: lo que ganó en promedio; asalariado: solo el recargo nocturno habitual (el sueldo ya corre).
+    { clave: 'vacaciones', label: `Vacaciones · ${l.dias_vacaciones ?? 0} días`, monto: Number(l.pago_vacaciones ?? 0),
+      formula: `${l.salario_base != null ? 'Recargo nocturno habitual' : 'Lo que ganó por horas'} del último año ÷ días × ${l.dias_vacaciones ?? 0} días (art. 192 CST)` },
   ].filter(c => c.clave === 'base' || c.monto > 0) as ConceptoPago[];
 
   const descuentos: DescuentoPago[] = [

@@ -59,6 +59,7 @@ export const COLOR_CONCEPTO = {
   extras: HOUR_TYPE_COLORS.extraDiurna,
   nocturno: HOUR_TYPE_COLORS.nocturna,
   festivo: HOUR_TYPE_COLORS.festivo,
+  vacaciones: COLORS.success,
   tarifas: COLORS.primary,
   bonos: ACCENT.violeta,
 };

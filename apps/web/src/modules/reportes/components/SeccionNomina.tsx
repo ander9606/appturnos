@@ -61,6 +61,7 @@ export function SeccionNomina({ rango }: { rango: Rango }) {
               { label: 'Horas extra', valor: n.desglose.extras, color: 'var(--color-hora-extra)' },
               { label: 'Recargo nocturno', valor: n.desglose.nocturno, color: 'var(--color-hora-nocturna)' },
               { label: 'Dominicales y festivos', valor: n.desglose.festivo, color: 'var(--color-hora-festivo)' },
+              { label: 'Vacaciones', valor: n.desglose.vacaciones ?? 0, color: 'var(--color-success)' },
             ]}
           />
         </div>

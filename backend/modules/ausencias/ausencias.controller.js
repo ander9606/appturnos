@@ -1,15 +1,17 @@
 'use strict';
 
 const AusenciasService = require('./ausencias.service');
+const AusenciasModel = require('./ausencias.model');
 
 async function listar(req, res) {
   const page  = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, parseInt(req.query.limit, 10) || 20);
-  const { data, total } = await AusenciasService.listar(
-    req.empresa_id, req.usuario,
-    { estado: req.query.estado || undefined, page, limit }
-  );
-  res.json({ success: true, data: { data, pagination: { page, limit, total } } });
+  const [{ data, total }, sabadoHabil] = await Promise.all([
+    AusenciasService.listar(req.empresa_id, req.usuario, { estado: req.query.estado || undefined, page, limit }),
+    AusenciasModel.sabadoHabil(req.empresa_id),
+  ]);
+  // sabado_habil: para contar días hábiles de vacaciones según la jornada de la empresa.
+  res.json({ success: true, data: { data, pagination: { page, limit, total }, sabado_habil: sabadoHabil } });
 }
 
 async function crear(req, res) {

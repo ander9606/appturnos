@@ -561,7 +561,36 @@ function calcularSubsidioTransporte(salarioMensualEquivalente, diasConSubsidio) 
   return (SUBSIDIO_TRANSPORTE_COP * diasConSubsidio) / 30;
 }
 
+/**
+ * Pago de los días de vacaciones de un período (art. 192 CST): el salario ordinario,
+ * excluidas las horas extra y el trabajo en días de descanso obligatorio (festivos).
+ *
+ * - Asalariado: su sueldo fijo ya se paga completo en el período (calcularSalarioBasePeriodo),
+ *   así que aquí solo va lo VARIABLE ordinario — el recargo nocturno (×0.35) — promediado.
+ * - Por tarifa_hora (salario variable): el promedio de lo ordinario devengado — horas
+ *   ordinarias ×1 y nocturnas ×1.35 —, porque esos días no tiene horas que cobrar.
+ *
+ * El promedio es diario sobre los días comerciales de la ventana (último año antes de las
+ * vacaciones, o el tiempo laborado si es menor) y se paga por cada día de vacaciones del
+ * período, domingos y festivos incluidos — igual que el salario.
+ *
+ * @param {object} p
+ * @param {boolean} p.salarioFijo
+ * @param {number} p.valorOrdinarias  Σ horas_ordinarias × valor hora de la ventana.
+ * @param {number} p.valorNocturnas   Σ horas_nocturnas × valor hora de la ventana.
+ * @param {number} p.diasVentana      Días comerciales de la ventana (0 → no hay base).
+ * @param {number} p.diasVacaciones   Días de vacaciones dentro del período.
+ */
+function calcularPagoVacaciones({ salarioFijo, valorOrdinarias, valorNocturnas, diasVentana, diasVacaciones }) {
+  if (!diasVentana || !diasVacaciones) return 0;
+  const variable = salarioFijo
+    ? (Number(valorNocturnas) || 0) * RECARGOS.NOCTURNO_ADICIONAL
+    : (Number(valorOrdinarias) || 0) + (Number(valorNocturnas) || 0) * (1 + RECARGOS.NOCTURNO_ADICIONAL);
+  return variable / diasVentana * diasVacaciones;
+}
+
 module.exports = {
+  calcularPagoVacaciones,
   calcularPascua,
   festivosDeAnio,
   esDiaFestivo,

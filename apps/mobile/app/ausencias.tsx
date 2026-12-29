@@ -139,7 +139,7 @@ export default function AusenciasScreen() {
         }
         renderItem={({ item: a }) => {
           const enCurso = vigente(a, hoy) && a.fecha_inicio <= hoy;
-          const resumen = a.tipo === 'vacaciones' && a.estado !== 'rechazada' ? resumenVacaciones(a.fecha_inicio, a.fecha_fin) : null;
+          const resumen = a.tipo === 'vacaciones' && a.estado !== 'rechazada' ? resumenVacaciones(a.fecha_inicio, a.fecha_fin, data?.sabado_habil ?? true) : null;
           const gestionando = (acortarM.isPending && acortarM.variables?.id === a.id) || (anularM.isPending && anularM.variables === a.id);
           return (
           <View className="bg-card rounded-2xl px-4 py-4 gap-2 border border-border">
