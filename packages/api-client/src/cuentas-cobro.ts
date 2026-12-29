@@ -82,4 +82,8 @@ export const cuentasCobroApi = {
   firmar(id: number, firma_b64: string): Promise<CuentaCobro> {
     return api.post(`/api/cuentas-cobro/${id}/firmar`, { firma_b64 });
   },
+  /** Solo admin_empresa: genera las cuentas del período sin cerrarlo (idempotente). */
+  generarParaPeriodo(periodoId: number): Promise<{ generadas: number; bloqueados: number }> {
+    return api.post(`/api/cuentas-cobro/periodo/${periodoId}/regenerar`);
+  },
 };

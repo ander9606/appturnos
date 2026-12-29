@@ -101,6 +101,20 @@ export function useCerrarPeriodo() {
   });
 }
 
+export function useGenerarCuentasCobro() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => nominaApi.generarCuentasCobro(id),
+    onSuccess: ({ generadas, bloqueados }) => {
+      qc.invalidateQueries({ queryKey: ['turnos'] });
+      const msg = `${generadas} cuenta${generadas !== 1 ? 's' : ''} de cobro generada${generadas !== 1 ? 's' : ''}`;
+      if (bloqueados > 0) toast.warning(`${msg}. ${bloqueados} trabajador${bloqueados !== 1 ? 'es' : ''} con turnos sin firmar: ya se les avisó.`);
+      else toast.success(msg);
+    },
+    onError: (err: unknown) => toast.error(getErrMsg(err)),
+  });
+}
+
 export function useLiquidarPeriodo() {
   const qc = useQueryClient();
   return useMutation({

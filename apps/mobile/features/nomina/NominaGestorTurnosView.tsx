@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/Text';
 import { ErrorState } from '@/components/ui/ErrorState';
 import React, { useState, useMemo, useCallback } from 'react';
 import {
-  View, FlatList, RefreshControl,
+  View, FlatList, RefreshControl, TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,6 +16,12 @@ import { TipoPeriodoBadge } from './TipoPeriodoBadge';
 import { PeriodoSelector } from './PeriodoSelector';
 import { fmtPeriodo } from './trabajador/nominaTrabajadorUtils';
 import { LiquidacionTrabajadorCard } from './LiquidacionTrabajadorCard';
+import { useAuthStore } from '@/features/auth/useAuthStore';
+import { cuentasCobroApi } from '@api-client';
+import { confirm } from '@/lib/confirmDialog';
+import { showAlert } from '@/lib/alertDialog';
+import { showToast } from '@/lib/toast';
+import { Ionicons } from '@expo/vector-icons';
 
 export function NominaGestorTurnosView() {
   const theme = useTheme();
@@ -49,6 +55,34 @@ export function NominaGestorTurnosView() {
   // Sin refetchPeriodos, un cambio de tipo_liquidacion (mensual → quincenal)
   // queda invisible en esta pantalla hasta reiniciar la app.
   const onRefresh = useCallback(() => { refetch(); refetchPeriodos(); }, [refetch, refetchPeriodos]);
+
+  // Generar cuentas de cobro sin cerrar el período (p. ej. fin de año): decisión solo del admin.
+  const esAdmin = useAuthStore((s) => s.usuario?.rol) === 'admin_empresa';
+  const [generando, setGenerando] = useState(false);
+  const generarCuentas = useCallback(async () => {
+    if (!periodo) return;
+    const ok = await confirm({
+      title: 'Generar cuentas de cobro',
+      message: `Se generarán ya las cuentas de cobro del período ${fmtPeriodo(periodo)} con los turnos firmados hasta hoy, `
+        + 'y se avisará a cada trabajador para que firme la suya. El período sigue abierto: si después hay más turnos, '
+        + 'al cerrarlo saldrá una cuenta complementaria por la diferencia.',
+      confirmLabel: 'Generar cuentas',
+      variant: 'warning',
+    });
+    if (!ok) return;
+    setGenerando(true);
+    try {
+      const { generadas, bloqueados } = await cuentasCobroApi.generarParaPeriodo(periodo.id);
+      const msg = `${generadas} cuenta${generadas !== 1 ? 's' : ''} de cobro generada${generadas !== 1 ? 's' : ''}`;
+      if (bloqueados > 0) showToast(`${msg}. ${bloqueados} trabajador${bloqueados !== 1 ? 'es' : ''} con turnos sin firmar: ya se les avisó.`, 'warning');
+      else showToast(msg);
+      refetch();
+    } catch (e) {
+      showAlert('No se pudieron generar las cuentas', e instanceof Error ? e.message : undefined);
+    } finally {
+      setGenerando(false);
+    }
+  }, [periodo, refetch]);
 
   if (isLoading) {
     return (
@@ -116,6 +150,22 @@ export function NominaGestorTurnosView() {
                 </View>
               </View>
             </View>
+
+            {esAdmin && periodo?.estado === 'abierto' && (
+              <TouchableOpacity
+                onPress={generarCuentas}
+                disabled={generando}
+                accessibilityRole="button"
+                accessibilityLabel="Generar cuentas de cobro sin cerrar el período"
+                className="mx-5 flex-row items-center justify-center gap-2 border border-border bg-card rounded-xl py-3"
+                style={{ opacity: generando ? 0.5 : 1 }}
+              >
+                <Ionicons name="document-text-outline" size={16} color={theme.primary} />
+                <Text className="text-sm font-semibold text-primary">
+                  {generando ? 'Generando…' : 'Generar cuentas de cobro'}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {trabajadores.length > 0 && (
               <View className="px-5 flex-row items-center justify-between">
