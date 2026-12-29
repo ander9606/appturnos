@@ -63,6 +63,15 @@ const RegistrosModel = {
     return filas;
   },
 
+  /** Igual, por rango de fechas (el reporte de costos no va por período). */
+  async listarFechasConRegistroEnRango(empresaId, desde, hasta) {
+    const [filas] = await pool.query(
+      'SELECT DISTINCT trabajador_id, fecha FROM registros_diarios WHERE empresa_id = ? AND fecha BETWEEN ? AND ?',
+      [empresaId, desde, hasta]
+    );
+    return filas;
+  },
+
   async obtenerPorFecha(empresaId, trabajadorId, fecha) {
     const [filas] = await pool.query(
       `SELECT r.*, sr.estado AS reingreso_estado

@@ -34,19 +34,30 @@ function haceUnAnio(f) {
  * tienen registro — se rellenan como 'vacacion' recién al cerrar, pero el estimado ya debe
  * contarlos (auxilio y pago). Cerrado, solo valen los registros: el período es inmutable.
  */
-async function vacacionesDelPeriodo(empresaId, periodo, trabajadorId) {
-  const vacs = (await AusenciasModel.vacacionesAprobadasEnRango(empresaId, periodo.fecha_inicio, periodo.fecha_fin))
+function vacacionesDelPeriodo(empresaId, periodo, trabajadorId) {
+  return vacacionesEnRango(empresaId, periodo.fecha_inicio, periodo.fecha_fin, {
+    trabajadorId,
+    fechasConRegistro: periodo.estado === 'abierto' ? () => RegistrosModel.listarFechasConRegistro(empresaId, periodo.id) : null,
+  });
+}
+
+/**
+ * Lo mismo para un rango cualquiera (el reporte de costos). `fechasConRegistro` carga los
+ * pares trabajador/fecha que ya tienen registro; null = no contar días sin registro.
+ */
+async function vacacionesEnRango(empresaId, desde, hasta, { trabajadorId = null, fechasConRegistro = null } = {}) {
+  const vacs = (await AusenciasModel.vacacionesAprobadasEnRango(empresaId, desde, hasta))
     .filter((v) => trabajadorId == null || v.trabajador_id === trabajadorId);
   const inicio = new Map();
   for (const v of vacs) {
     if (!inicio.has(v.trabajador_id) || v.fecha_inicio < inicio.get(v.trabajador_id)) inicio.set(v.trabajador_id, v.fecha_inicio);
   }
   const sinRegistro = new Map();
-  if (periodo.estado === 'abierto' && vacs.length) {
-    const con = new Set((await RegistrosModel.listarFechasConRegistro(empresaId, periodo.id)).map((r) => `${r.trabajador_id}|${r.fecha}`));
+  if (fechasConRegistro && vacs.length) {
+    const con = new Set((await fechasConRegistro()).map((r) => `${r.trabajador_id}|${r.fecha}`));
     for (const v of vacs) {
-      const hasta = v.fecha_fin < periodo.fecha_fin ? v.fecha_fin : periodo.fecha_fin;
-      for (let f = v.fecha_inicio > periodo.fecha_inicio ? v.fecha_inicio : periodo.fecha_inicio; f <= hasta; f = diaSiguiente(f)) {
+      const fin = v.fecha_fin < hasta ? v.fecha_fin : hasta;
+      for (let f = v.fecha_inicio > desde ? v.fecha_inicio : desde; f <= fin; f = diaSiguiente(f)) {
         if (!con.has(`${v.trabajador_id}|${f}`)) sinRegistro.set(v.trabajador_id, (sinRegistro.get(v.trabajador_id) ?? 0) + 1);
       }
     }
@@ -298,3 +309,4 @@ const LiquidacionService = {
 module.exports = LiquidacionService;
 // El reporte de costos (reportes.service.js) usa el mismo cálculo para no divergir.
 module.exports.pagoVacaciones = pagoVacaciones;
+module.exports.vacacionesEnRango = vacacionesEnRango;
