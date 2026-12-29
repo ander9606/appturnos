@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useCrearAusencia } from '@/features/ausencias/useAusencias';
+import { useAusencias, useCrearAusencia } from '@/features/ausencias/useAusencias';
 import { resumenVacaciones } from '@/features/ausencias/vacaciones';
 import { useTrabajadores } from '@/features/equipo/useEquipo';
 import { useAuthStore } from '@/features/auth/useAuthStore';
@@ -61,7 +61,11 @@ export default function AusenciaNuevaScreen() {
 
   const desde = toISODate(inicio);
   const hasta = toISODate(fin);
-  const resumen = tipo === 'vacaciones' && hasta >= desde ? resumenVacaciones(desde, hasta) : null;
+  // Misma consulta que la lista de ausencias (ya en caché): trae la jornada de la empresa.
+  const sabadoHabil = useAusencias({ limit: 100 }).data?.sabado_habil ?? true;
+  const resumen = tipo === 'vacaciones' && hasta >= desde ? resumenVacaciones(desde, hasta, sabadoHabil) : null;
+  // Art. 187 CST: el empleador avisa con 15 días. Aviso, no bloqueo: el trabajador puede haberlas pedido.
+  const avisoTardio = esGestor && !!resumen && desde < toISODate(new Date(Date.now() + 15 * 86_400_000));
 
   async function handleGuardar() {
     if (hasta < desde) {
@@ -184,7 +188,13 @@ export default function AusenciaNuevaScreen() {
             <View className="rounded-xl px-4 py-3 gap-1" style={{ backgroundColor: alpha(COLORS.success, 0.08) }}>
               <Text className="text-sm font-semibold text-success">{resumen.habilesTexto}</Text>
               {resumen.festivosTexto && <Text className="text-xs text-muted-foreground">{resumen.festivosTexto}</Text>}
-              <Text className="text-xs text-muted-foreground">Los domingos tampoco cuentan. Regresa el {resumen.regreso}.</Text>
+              <Text className="text-xs text-muted-foreground">Los domingos{sabadoHabil ? '' : ' y sábados'} tampoco cuentan. Regresa el {resumen.regreso}.</Text>
+            </View>
+          )}
+          {avisoTardio && (
+            <View className="rounded-xl px-4 py-3 flex-row gap-2" style={{ backgroundColor: alpha(COLORS.warning, 0.1) }} accessibilityRole="alert">
+              <Ionicons name="alert-circle-outline" size={16} color={COLORS.warning} />
+              <Text className="text-xs text-foreground flex-1">La ley pide avisar las vacaciones con 15 días de anticipación (art. 187 CST). Si el trabajador las pidió, puedes continuar.</Text>
             </View>
           )}
         </View>

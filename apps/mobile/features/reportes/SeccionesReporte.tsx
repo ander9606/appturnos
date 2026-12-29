@@ -169,6 +169,7 @@ export function NominaSeccion({ desde, hasta, children }: Props) {
           { label: 'Horas extra', valor: n.desglose.extras, color: COLOR_CONCEPTO.extras },
           { label: 'Recargo nocturno', valor: n.desglose.nocturno, color: COLOR_CONCEPTO.nocturno },
           { label: 'Dominicales y festivos', valor: n.desglose.festivo, color: COLOR_CONCEPTO.festivo },
+          { label: 'Vacaciones', valor: n.desglose.vacaciones ?? 0, color: COLOR_CONCEPTO.vacaciones },
         ]}
       />
       <ParaMirar insights={[...n.insights, ...pn.insights]} />

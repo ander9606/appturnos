@@ -41,7 +41,7 @@ export interface ResumenTurnos {
 
 export interface ResumenNomina {
   costo: CostoComparado;
-  desglose: { ordinario: number; nocturno: number; extras: number; festivo: number };
+  desglose: { ordinario: number; nocturno: number; extras: number; festivo: number; vacaciones?: number };
   insights: Insight[];
 }
 

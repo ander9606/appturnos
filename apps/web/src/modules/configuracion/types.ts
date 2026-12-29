@@ -19,6 +19,8 @@ export interface Empresa {
   sumar_nocturnas_festivo: boolean;
   /** 'ley' = habitual desde el 3.º domingo del mes; 'dos_meses' = domingos seguidos trabajados durante 2 meses. */
   regla_domingo_habitual: 'ley' | 'dos_meses';
+  /** Si el sábado cuenta como día hábil al contar vacaciones (jornada lunes a sábado). */
+  vacaciones_sabado_habil?: boolean | 0 | 1;
   /** Grupos de turnos encendidos para la empresa (0/1: así sale de la base). Los enciende su admin_empresa. */
   usa_grupos_turno?: 0 | 1;
   /** Cómo llama la empresa a un grupo ("Evento", "Obra"…). null = "Grupo". */

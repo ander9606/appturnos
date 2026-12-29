@@ -66,7 +66,10 @@ const ReportesModel = {
               SUM(r.horas_extra_diurnas) AS horas_extra_diurnas,
               SUM(r.horas_extra_nocturnas) AS horas_extra_nocturnas,
               SUM(r.horas_nocturnas) AS horas_nocturnas,
-              SUM(r.horas_festivo) AS horas_festivo
+              SUM(r.horas_festivo) AS horas_festivo,
+              -- Días de vacaciones (sin marcaje) del rango y el primero: base del pago de vacaciones.
+              SUM(r.tipo_dia = 'vacacion' AND r.hora_entrada IS NULL) AS dias_vacacion,
+              MIN(CASE WHEN r.tipo_dia = 'vacacion' AND r.hora_entrada IS NULL THEN r.fecha END) AS primer_dia_vacacion
        FROM registros_diarios r
        JOIN trabajadores t ON t.id = r.trabajador_id
        WHERE r.empresa_id = ? AND r.fecha BETWEEN ? AND ? AND t.tipo = 'nomina'

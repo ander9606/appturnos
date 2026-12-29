@@ -30,7 +30,8 @@ export interface CrearAusenciaPayload {
 }
 
 export const ausenciasApi = {
-  listar(params: { estado?: EstadoAusencia; page?: number; limit?: number } = {}): Promise<{ data: Ausencia[]; pagination: PaginatedResponse<Ausencia>['pagination'] }> {
+  /** `sabado_habil`: si el sábado cuenta como hábil al contar vacaciones (jornada de la empresa). */
+  listar(params: { estado?: EstadoAusencia; page?: number; limit?: number } = {}): Promise<{ data: Ausencia[]; pagination: PaginatedResponse<Ausencia>['pagination']; sabado_habil?: boolean }> {
     const qs = new URLSearchParams();
     if (params.estado) qs.set('estado', params.estado);
     if (params.page)   qs.set('page', String(params.page));

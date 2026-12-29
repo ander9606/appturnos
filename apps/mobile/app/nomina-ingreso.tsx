@@ -55,6 +55,7 @@ export default function NominaIngresoScreen() {
     registroHoy,
     todayISO,
     vacacion,
+    sabadoHabil,
     periodoActivo,
     isMutating,
     handleEntrada,
@@ -293,7 +294,7 @@ export default function NominaIngresoScreen() {
         )}
 
         {/* ── Vacaciones aprobadas — el backend bloquea el ingreso ──── */}
-        {estadoHoy === 'vacaciones' && vacacion && <VacacionesBanner ausencia={vacacion.ausencia} enCurso />}
+        {estadoHoy === 'vacaciones' && vacacion && <VacacionesBanner ausencia={vacacion.ausencia} enCurso sabadoHabil={sabadoHabil} />}
 
         {/* ── Día de descanso compensatorio — no debe marcar entrada ──── */}
         {estadoHoy === 'compensatorio' && (

@@ -119,6 +119,12 @@ const AusenciasModel = {
     return res.affectedRows;
   },
 
+  /** Si el sábado cuenta como hábil al contar vacaciones (empresas.vacaciones_sabado_habil). */
+  async sabadoHabil(empresaId) {
+    const [[fila]] = await pool.query('SELECT vacaciones_sabado_habil FROM empresas WHERE id = ? LIMIT 1', [empresaId]);
+    return fila ? Boolean(fila.vacaciones_sabado_habil) : true;
+  },
+
   async contarPendientes(empresaId) {
     const [[{ total }]] = await pool.query(
       "SELECT COUNT(*) AS total FROM ausencias WHERE empresa_id = ? AND estado = 'pendiente'",

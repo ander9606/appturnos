@@ -23,15 +23,18 @@ export function vacacionRelevante(ausencias: Ausencia[], hoy: string): { ausenci
   return proxima ? { ausencia: proxima, enCurso: false } : null;
 }
 
-/** Textos de un rango de vacaciones: días hábiles, festivos que caen dentro y el día de regreso. */
-export function resumenVacaciones(desde: string, hasta: string) {
-  const { habiles, festivos } = diasHabilesRango(desde, hasta);
+/**
+ * Textos de un rango de vacaciones: días hábiles, festivos que caen dentro y el día de regreso.
+ * `sabadoHabil` viene de la empresa (GET /ausencias → sabado_habil): depende de la jornada pactada.
+ */
+export function resumenVacaciones(desde: string, hasta: string, sabadoHabil = true) {
+  const { habiles, festivos } = diasHabilesRango(desde, hasta, sabadoHabil);
   return {
     habiles,
-    habilesTexto: `${habiles} día${habiles === 1 ? '' : 's'} hábil${habiles === 1 ? '' : 'es'} (lunes a sábado)`,
+    habilesTexto: `${habiles} día${habiles === 1 ? '' : 's'} hábil${habiles === 1 ? '' : 'es'} (lunes a ${sabadoHabil ? 'sábado' : 'viernes'})`,
     festivosTexto: festivos.length
       ? `Festivos que no cuentan: ${festivos.map((f) => `${formatShortDate(f.fecha)} (${f.nombre})`).join(', ')}`
       : null,
-    regreso: formatShortDate(diaHabilSiguiente(hasta)),
+    regreso: formatShortDate(diaHabilSiguiente(hasta, sabadoHabil)),
   };
 }

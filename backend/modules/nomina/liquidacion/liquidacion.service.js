@@ -6,15 +6,61 @@ const EmpresasModel = require('../../empresas/empresas.model');
 const TrabajadoresModel = require('../../trabajadores/trabajadores.model');
 const DescuentosModel = require('../descuentos/descuentos.model');
 const RegistrosModel = require('../registros/registros.model');
+const AusenciasModel = require('../../ausencias/ausencias.model');
+const { diaSiguiente } = require('../registros/registros.helpers');
 const PuntosMarcajeModel = require('../../puntos-marcaje/puntos-marcaje.model');
 const GeocodingService = require('../../geocoding/geocoding.service');
 const AppError = require('../../../utils/AppError');
 const { ROLES, HORAS_MES_NOMINA } = require('../../../config/constants');
-const { valorHora, desglosarPagoNomina, calcularSalarioBasePeriodo, calcularDeducciones, calcularSubsidioTransporte, diasPagoPeriodo } = require('../../../utils/laboralUtils');
+const { valorHora, desglosarPagoNomina, calcularSalarioBasePeriodo, calcularDeducciones, calcularSubsidioTransporte, diasPagoPeriodo, diasComerciales, calcularPagoVacaciones } = require('../../../utils/laboralUtils');
 const { estaEnAlgunPunto } = require('../../../utils/geoUtils');
 
 function redondear(n) {
   return Math.round(n * 100) / 100;
+}
+
+const diaAntes = (f) => new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+/** Mismo día del año anterior (29-feb → 28-feb): inicio de la ventana de un año. */
+function haceUnAnio(f) {
+  const [y, m, d] = f.split('-').map(Number);
+  const dt = new Date(Date.UTC(y - 1, m - 1, d));
+  if (dt.getUTCMonth() !== m - 1) dt.setUTCDate(0);
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Vacaciones aprobadas que tocan el período: cuándo empezó cada una (de ahí sale la ventana
+ * de un año para el promedio) y, si el período sigue abierto, cuántos días suyos aún no
+ * tienen registro — se rellenan como 'vacacion' recién al cerrar, pero el estimado ya debe
+ * contarlos (auxilio y pago). Cerrado, solo valen los registros: el período es inmutable.
+ */
+async function vacacionesDelPeriodo(empresaId, periodo, trabajadorId) {
+  const vacs = (await AusenciasModel.vacacionesAprobadasEnRango(empresaId, periodo.fecha_inicio, periodo.fecha_fin))
+    .filter((v) => trabajadorId == null || v.trabajador_id === trabajadorId);
+  const inicio = new Map();
+  for (const v of vacs) {
+    if (!inicio.has(v.trabajador_id) || v.fecha_inicio < inicio.get(v.trabajador_id)) inicio.set(v.trabajador_id, v.fecha_inicio);
+  }
+  const sinRegistro = new Map();
+  if (periodo.estado === 'abierto' && vacs.length) {
+    const con = new Set((await RegistrosModel.listarFechasConRegistro(empresaId, periodo.id)).map((r) => `${r.trabajador_id}|${r.fecha}`));
+    for (const v of vacs) {
+      const hasta = v.fecha_fin < periodo.fecha_fin ? v.fecha_fin : periodo.fecha_fin;
+      for (let f = v.fecha_inicio > periodo.fecha_inicio ? v.fecha_inicio : periodo.fecha_inicio; f <= hasta; f = diaSiguiente(f)) {
+        if (!con.has(`${v.trabajador_id}|${f}`)) sinRegistro.set(v.trabajador_id, (sinRegistro.get(v.trabajador_id) ?? 0) + 1);
+      }
+    }
+  }
+  return { inicio, sinRegistro };
+}
+
+/** Pago de vacaciones (art. 192 CST) con el promedio del año anterior a `inicio`. */
+async function pagoVacaciones(empresaId, f, vh, salarioFijo, inicio, diasVacaciones) {
+  const hasta = diaAntes(inicio);
+  const base = await LiquidacionModel.baseVacaciones(empresaId, f.trabajador_id, haceUnAnio(inicio), hasta, vh);
+  // Menos de un año trabajado: el promedio es sobre el tiempo laborado.
+  const diasVentana = base.primerRegistro && base.primerRegistro <= hasta ? diasComerciales(base.primerRegistro, hasta) : 0;
+  return calcularPagoVacaciones({ salarioFijo, ...base, diasVentana, diasVacaciones });
 }
 
 /**
@@ -85,6 +131,38 @@ const LiquidacionService = {
     // Días a pagar en mes comercial (quincena = 15, mes = 30, semana = 7) — prorratea salario y auxilio.
     const diasPeriodo = diasPagoPeriodo(periodo);
 
+    // Vacaciones: quien está todo el período abierto de vacaciones aún no tiene registros —
+    // se agrega su línea para que el estimado muestre su sueldo y pago de vacaciones.
+    const vac = await vacacionesDelPeriodo(empresaId, periodo, trabajadorId);
+    for (const id of vac.sinRegistro.keys()) {
+      if (filas.some((f) => f.trabajador_id === id)) continue;
+      const t = await TrabajadoresModel.obtenerPorId(empresaId, id);
+      if (!t) continue;
+      filas.push({
+        trabajador_id: t.id, nombre: t.nombre, apellido: t.apellido, cedula: t.cedula,
+        salario_base: t.salario_base, tarifa_hora: t.tarifa_hora,
+        banco: t.banco, tipo_cuenta: t.tipo_cuenta, numero_cuenta: t.numero_cuenta,
+        valor_hora_snapshot: null, salario_base_snapshot: null, dias_registrados: 0,
+        dias_sin_subsidio: 0, dias_vacacion: 0, primer_dia_vacacion: null,
+        horas_ordinarias: 0, horas_extra_diurnas: 0, horas_extra_nocturnas: 0, horas_nocturnas: 0, horas_festivo: 0,
+      });
+    }
+    if (vac.sinRegistro.size) filas.sort((a, b) => `${a.apellido}${a.nombre}`.localeCompare(`${b.apellido}${b.nombre}`));
+    const vhDe = (f) => (f.valor_hora_snapshot != null ? Number(f.valor_hora_snapshot) : valorHora(f));
+    const salarioDe = (f) => (f.salario_base_snapshot != null ? Number(f.salario_base_snapshot) : f.salario_base);
+    const diasVacDe = (f) => Math.min(diasPeriodo, (Number(f.dias_vacacion) || 0) + (vac.sinRegistro.get(f.trabajador_id) ?? 0));
+    // Solo contrato laboral tiene vacaciones (prestación de servicios no).
+    const pagosVacaciones = new Map();
+    if (tipoContrato === 'laboral') {
+      for (const f of filas) {
+        const dias = diasVacDe(f);
+        const inicio = vac.inicio.get(f.trabajador_id) ?? f.primer_dia_vacacion;
+        if (dias > 0 && inicio) {
+          pagosVacaciones.set(f.trabajador_id, await pagoVacaciones(empresaId, f, vhDe(f), salarioDe(f) != null, inicio, dias));
+        }
+      }
+    }
+
     let totalGeneral = 0;
     let totalNetoGeneral = 0;
     const lineas = filas.map((f) => {
@@ -95,14 +173,10 @@ const LiquidacionService = {
         horas_nocturnas: Number(f.horas_nocturnas) || 0,
         horas_festivo: Number(f.horas_festivo) || 0,
       };
-      const vh = f.valor_hora_snapshot != null
-        ? Number(f.valor_hora_snapshot)
-        : valorHora(f);
+      const vh = vhDe(f);
       // Si el período ya cerró, usa el salario congelado (igual que vh arriba)
       // — un cambio de sueldo posterior no debe recalcular períodos pasados.
-      const salarioBase = f.salario_base_snapshot != null
-        ? Number(f.salario_base_snapshot)
-        : f.salario_base;
+      const salarioBase = salarioDe(f);
       const desglosePago = desglosarPagoNomina(desglose, vh, periodo.fecha_fin, {
         salarioFijo: salarioBase != null,
       });
@@ -121,7 +195,9 @@ const LiquidacionService = {
       const pagoExtraDiurno   = redondear(desglosePago.pago_extra_diurno);
       const pagoExtraNocturno = redondear(desglosePago.pago_extra_nocturno);
       const pagoFestivo       = redondear(desglosePago.pago_festivo);
-      const total = redondear(pagoOrdinario + pagoNocturno + pagoExtraDiurno + pagoExtraNocturno + pagoFestivo);
+      // Entra en el total: las vacaciones disfrutadas cotizan salud y pensión.
+      const pagoVacacionesLinea = redondear(pagosVacaciones.get(f.trabajador_id) ?? 0);
+      const total = redondear(pagoOrdinario + pagoNocturno + pagoExtraDiurno + pagoExtraNocturno + pagoFestivo + pagoVacacionesLinea);
 
       // Descuentos de ley: solo si la empresa contrata por nómina laboral.
       // Prestación de servicios se autoliquida — no calculamos ese descuento aquí.
@@ -135,7 +211,8 @@ const LiquidacionService = {
 
       // Auxilio de transporte: solo contrato laboral, no es IBC (no lleva descuentos).
       // No se paga los días de ausencia/incapacidad/licencia/vacación — no hubo desplazamiento al trabajo.
-      const diasConSubsidio = Math.max(0, diasPeriodo - (Number(f.dias_sin_subsidio) || 0));
+      const diasSinSubsidio = (Number(f.dias_sin_subsidio) || 0) + (vac.sinRegistro.get(f.trabajador_id) ?? 0);
+      const diasConSubsidio = Math.max(0, diasPeriodo - diasSinSubsidio);
       const subsidioTransporte = tipoContrato === 'laboral'
         ? redondear(calcularSubsidioTransporte(vh * HORAS_MES_NOMINA, diasConSubsidio))
         : 0;
@@ -165,6 +242,8 @@ const LiquidacionService = {
         pago_extra_diurno: pagoExtraDiurno,
         pago_extra_nocturno: pagoExtraNocturno,
         pago_festivo: pagoFestivo,
+        dias_vacaciones: diasVacDe(f),
+        pago_vacaciones: pagoVacacionesLinea,
         recargo_festivo: desglosePago.recargo_festivo,
         recargo_nocturno: desglosePago.recargo_nocturno,
         total,
@@ -217,3 +296,5 @@ const LiquidacionService = {
 };
 
 module.exports = LiquidacionService;
+// El reporte de costos (reportes.service.js) usa el mismo cálculo para no divergir.
+module.exports.pagoVacaciones = pagoVacaciones;

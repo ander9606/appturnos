@@ -36,7 +36,7 @@ async function actualizarMiEmpresa(req, res) {
     nombre, nit, representante_nombre, representante_cedula, firma_representante_b64, ciudad,
     descripcion, actividad, logo_url,
     telefono, email_empresa, direccion, acepta_postulaciones, tipo_liquidacion, tipo_contrato,
-    sumar_nocturnas_festivo, regla_domingo_habitual, usa_grupos_turno, etiqueta_grupo,
+    sumar_nocturnas_festivo, regla_domingo_habitual, vacaciones_sabado_habil, usa_grupos_turno, etiqueta_grupo,
   } = req.body;
   const datos = {};
   if (nombre               !== undefined) datos.nombre               = nombre;
@@ -57,6 +57,7 @@ async function actualizarMiEmpresa(req, res) {
   // El web manda '1'/'0' (form de strings): '0' es truthy, por eso se compara explícito.
   if (sumar_nocturnas_festivo !== undefined) datos.sumar_nocturnas_festivo = ['1', 'true', 1, true].includes(sumar_nocturnas_festivo) ? 1 : 0;
   if (regla_domingo_habitual  !== undefined) datos.regla_domingo_habitual  = regla_domingo_habitual;
+  if (vacaciones_sabado_habil !== undefined) datos.vacaciones_sabado_habil = ['1', 'true', 1, true].includes(vacaciones_sabado_habil) ? 1 : 0;
   if (usa_grupos_turno        !== undefined) datos.usa_grupos_turno        = ['1', 'true', 1, true].includes(usa_grupos_turno) ? 1 : 0;
   // Vacío o null = volver al nombre por defecto ("Grupo").
   if (etiqueta_grupo          !== undefined) datos.etiqueta_grupo          = etiqueta_grupo || null;

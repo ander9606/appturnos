@@ -28,3 +28,12 @@ test('resumenVacaciones del caso de fin de año', () => {
     regreso: 'Mar 19 Ene',
   });
 });
+
+test('jornada de lunes a viernes: el sábado no cuenta (Concepto MinTrabajo 6510 de 2026)', () => {
+  expect(resumenVacaciones('2026-12-29', '2027-01-18', false)).toMatchObject({
+    habiles: 13,
+    habilesTexto: '13 días hábiles (lunes a viernes)',
+  });
+  // Termina el viernes 8: no vuelve el sábado, ni el lunes 11 (Reyes Magos) → martes 12.
+  expect(resumenVacaciones('2027-01-04', '2027-01-08', false).regreso).toBe('Mar 12 Ene');
+});

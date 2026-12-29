@@ -106,6 +106,7 @@ router.patch(
     body('tipo_contrato').optional().isIn(['laboral', 'prestacion_servicios']).withMessage('tipo_contrato inválido'),
     body('sumar_nocturnas_festivo').optional().isBoolean().withMessage('sumar_nocturnas_festivo debe ser booleano'),
     body('regla_domingo_habitual').optional().isIn(['ley', 'dos_meses']).withMessage('regla_domingo_habitual inválida'),
+    body('vacaciones_sabado_habil').optional().isBoolean().withMessage('vacaciones_sabado_habil debe ser booleano'),
     // Grupos de turnos: el propio admin enciende la función y decide cómo la llama (p. ej. "Evento", "Obra").
     body('usa_grupos_turno').optional().isBoolean().withMessage('usa_grupos_turno debe ser booleano'),
     body('etiqueta_grupo').optional({ values: 'falsy' }).isString().trim().isLength({ min: 1, max: 40 }).withMessage('etiqueta_grupo inválida (máx. 40 caracteres)'),

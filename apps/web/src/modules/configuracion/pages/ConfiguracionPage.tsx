@@ -214,6 +214,7 @@ function EmpresaTab() {
   base.tipo_contrato = empresa.tipo_contrato ?? 'laboral';
   base.sumar_nocturnas_festivo = (empresa.sumar_nocturnas_festivo ?? true) ? '1' : '0';
   base.regla_domingo_habitual = empresa.regla_domingo_habitual ?? 'ley';
+  base.vacaciones_sabado_habil = (empresa.vacaciones_sabado_habil ?? true) ? '1' : '0';
   base.usa_grupos_turno = empresa.usa_grupos_turno ? '1' : '0';
   base.etiqueta_grupo = empresa.etiqueta_grupo ?? '';
   const val = editing ? form : base;
@@ -334,6 +335,7 @@ function RecargosSection({ editing, val, setForm }: {
   const reprocesar = useReprocesarRecargos();
   const sumar = val.sumar_nocturnas_festivo !== '0';
   const regla = val.regla_domingo_habitual ?? 'ley';
+  const sabadoHabil = val.vacaciones_sabado_habil !== '0';
   const [holdProgress, setHoldProgress] = useState(0);
   const holdRaf = useRef<number | null>(null);
 
@@ -422,6 +424,24 @@ function RecargosSection({ editing, val, setForm }: {
           </div>
         </div>
       )}
+
+      {/* Concepto MinTrabajo 6510 de 2026: los 15 días hábiles se cuentan según la jornada pactada. */}
+      <div className="mt-5">
+        <h4 className="text-xs font-medium text-muted-foreground uppercase mb-2">Jornada para contar las vacaciones</h4>
+        <div role="radiogroup" aria-label="Jornada para contar las vacaciones" className="grid grid-cols-2 gap-3">
+          {[
+            { valor: true,  titulo: 'Lunes a sábado', detalle: 'El sábado cuenta como día hábil de vacaciones (la regla general).' },
+            { valor: false, titulo: 'Lunes a viernes', detalle: 'Si la jornada pactada no incluye el sábado, no se descuenta de las vacaciones.' },
+          ].map(o => (
+            <button key={o.titulo} type="button" role="radio" aria-checked={sabadoHabil === o.valor} disabled={!editing}
+              onClick={() => editing && setForm(f => ({ ...f!, vacaciones_sabado_habil: o.valor ? '1' : '0' }))}
+              className={BOTON_RECARGO(sabadoHabil === o.valor)}>
+              <span className={`block text-sm font-semibold ${sabadoHabil === o.valor ? 'text-primary' : 'text-foreground'}`}>{o.titulo}</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">{o.detalle}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       {confirmState && (
         <ConfirmModal

@@ -11,8 +11,8 @@ import { resumenVacaciones } from './vacaciones';
  * Aviso de vacaciones del propio trabajador: en curso (reemplaza el botón de marcar —
  * el backend bloquea el ingreso) o próximas. Mismo verde que el tipo de día 'vacacion'.
  */
-export function VacacionesBanner({ ausencia, enCurso }: { ausencia: Ausencia; enCurso: boolean }) {
-  const r = resumenVacaciones(ausencia.fecha_inicio, ausencia.fecha_fin);
+export function VacacionesBanner({ ausencia, enCurso, sabadoHabil = true }: { ausencia: Ausencia; enCurso: boolean; sabadoHabil?: boolean }) {
+  const r = resumenVacaciones(ausencia.fecha_inicio, ausencia.fecha_fin, sabadoHabil);
   return (
     <View
       className="rounded-2xl py-4 px-4 gap-1.5"

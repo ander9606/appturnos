@@ -3,6 +3,7 @@
 const {
   calcularPascua,
   festivosDeAnio,
+  calcularPagoVacaciones,
   esDiaFestivo,
   calcularHoras,
   calcularMinutosAlmuerzo,
@@ -686,5 +687,26 @@ describe('calcularHoras: redondeo a media hora', () => {
   test('8h10 de jornada queda en 8 y 8h20 en 8,5 (media hora más cercana)', () => {
     expect(calcularHoras({ horaEntrada: '08:00', horaSalida: '16:10', jornadaContinua: true }).total_horas).toBe(8);
     expect(calcularHoras({ horaEntrada: '08:00', horaSalida: '16:20', jornadaContinua: true }).total_horas).toBe(8.5);
+  });
+});
+
+describe('calcularPagoVacaciones (art. 192 CST)', () => {
+  test('asalariado sin trabajo nocturno: nada extra (el sueldo ya cubre las vacaciones)', () => {
+    expect(calcularPagoVacaciones({ salarioFijo: true, valorOrdinarias: 9_000_000, valorNocturnas: 0, diasVentana: 360, diasVacaciones: 3 })).toBe(0);
+  });
+
+  test('asalariado con nocturnas habituales: promedio diario del recargo ×0.35', () => {
+    // 360.000 de horas nocturnas en el año → recargo 126.000 → 350/día → 3 días = 1.050
+    expect(calcularPagoVacaciones({ salarioFijo: true, valorOrdinarias: 9_000_000, valorNocturnas: 360_000, diasVentana: 360, diasVacaciones: 3 })).toBeCloseTo(1_050);
+  });
+
+  test('por hora: promedio de ordinarias + nocturnas ×1.35; trabajó menos de un año', () => {
+    // 180 días comerciales: 3.600.000 ordinarias + 100.000 nocturnas ×1.35 = 3.735.000 → 20.750/día
+    expect(calcularPagoVacaciones({ salarioFijo: false, valorOrdinarias: 3_600_000, valorNocturnas: 100_000, diasVentana: 180, diasVacaciones: 15 })).toBeCloseTo(311_250);
+  });
+
+  test('sin historial o sin días de vacaciones → 0', () => {
+    expect(calcularPagoVacaciones({ salarioFijo: false, valorOrdinarias: 1, valorNocturnas: 0, diasVentana: 0, diasVacaciones: 5 })).toBe(0);
+    expect(calcularPagoVacaciones({ salarioFijo: false, valorOrdinarias: 1, valorNocturnas: 0, diasVentana: 30, diasVacaciones: 0 })).toBe(0);
   });
 });

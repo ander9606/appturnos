@@ -295,6 +295,13 @@ describe('agrupar turnos (grupos de turnos)', () => {
     expect(mockActualizar.mock.calls[0][0]).toStrictEqual({ ...PAYLOAD_BASE, usa_grupos_turno: true });
   });
 
+  test('jornada de vacaciones: elegir lunes a viernes envía solo vacaciones_sabado_habil en false', async () => {
+    await montarCargada();
+    fireEvent.press(screen.getByText('Lunes a viernes'));
+    await guardar();
+    expect(mockActualizar.mock.calls[0][0]).toStrictEqual({ ...PAYLOAD_BASE, vacaciones_sabado_habil: false });
+  });
+
   test('apagarlo envía usa_grupos_turno en false y no toca la etiqueta guardada', async () => {
     await montarCargada(CON_GRUPOS);
     fireEvent(interruptor(), 'valueChange', false);
