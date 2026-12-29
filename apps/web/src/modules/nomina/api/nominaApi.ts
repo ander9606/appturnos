@@ -11,6 +11,10 @@ export const nominaApi = {
   cerrarPeriodo: (id: number) =>
     api.post(`/nomina/periodos/${id}/cerrar`).then(r => r.data),
 
+  // Vive en el módulo cuentas-cobro; solo admin_empresa. No cierra el período.
+  generarCuentasCobro: (id: number) =>
+    api.post<{ data: { generadas: number; bloqueados: number } }>(`/cuentas-cobro/periodo/${id}/regenerar`).then(r => r.data.data),
+
   liquidarPeriodo: (id: number) =>
     api.post(`/nomina/periodos/${id}/liquidar`).then(r => r.data),
 

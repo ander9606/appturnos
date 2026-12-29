@@ -14,7 +14,8 @@ const router = express.Router();
 // jefe_turnos ve la Liquidación de turnos en web y ahora puede descargar la cuenta
 // de cobro de ahí — mismos roles que gestionan turnos (ver TurnosPage.tsx, descuentos-turno.routes.js).
 const VER = [ROLES.ADMIN_EMPRESA, ROLES.JEFE_NOMINA, ROLES.JEFE_TURNOS, ROLES.TRABAJADOR_TURNOS];
-const GESTIONAR = [ROLES.ADMIN_EMPRESA, ROLES.JEFE_NOMINA];
+// Generar cuentas sin cerrar el período (p. ej. fin de año) es decisión solo del admin.
+const GESTIONAR = [ROLES.ADMIN_EMPRESA];
 const idParam = param('id').isInt({ min: 1 }).withMessage('id inválido');
 
 // Promueve ?token= a header Authorization — mismo patrón que contratos.routes.js,
@@ -57,9 +58,10 @@ router.post(
   ctrl.firmar
 );
 
-// POST /api/cuentas-cobro/periodo/:periodoId/regenerar — recuperación manual:
-// re-corre la generación para todo el período (ver contratos_diarios firmados
-// después del cierre, que el cierre automático no pudo capturar).
+// POST /api/cuentas-cobro/periodo/:periodoId/regenerar — corre la generación para todo
+// el período, abierto o cerrado: el admin la adelanta sin cerrar (fin de año, ya no hay
+// más turnos) o la usa de recuperación tras el cierre. Idempotente; lo que llegue después
+// sale como cuenta complementaria al cerrar.
 router.post(
   '/periodo/:periodoId/regenerar',
   verificarRol(GESTIONAR),

@@ -1,5 +1,5 @@
 import { SkeletonTable } from '@/shared/components/Skeleton';
-import { puedeGestionarNomina } from '../permisos';
+import { puedeGestionarNomina, esAdminEmpresa } from '../permisos';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Plus, ChevronRight, DollarSign, Users, AlertTriangle } from 'lucide-react';
@@ -8,7 +8,7 @@ import type { EstadoPeriodo, TipoPeriodo, Periodo } from '../types';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { Modal } from '@/shared/components/Modal';
-import { ConfirmarAccionPeriodo } from '../components/ConfirmarAccionPeriodo';
+import { ConfirmarAccionPeriodo, type AccionPeriodo } from '../components/ConfirmarAccionPeriodo';
 import { StatCard } from '@/shared/components/StatCard';
 import { fmtPeriodo, fmtCOP, bogotaToday } from '@/shared/lib/format';
 import { LiquidacionEventualView } from '../components/LiquidacionEventualView';
@@ -31,7 +31,7 @@ export function NominaPage() {
   const [vista, setVista] = useState<'periodos' | 'eventual' | 'compensatorios'>('periodos');
   const [filtroEstado, setFiltroEstado] = useState<EstadoPeriodo | undefined>(undefined);
   const [showModal, setShowModal] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<{ type: 'cerrar' | 'liquidar'; periodo: Periodo } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<AccionPeriodo | null>(null);
 
   const { data, isLoading, isError, error, refetch } = usePeriodos(filtroEstado, true);
   const periodos: Periodo[] = data?.data?.data ?? [];
@@ -185,6 +185,15 @@ export function NominaPage() {
                           className="text-xs border border-border hover:bg-muted px-2 py-1 rounded-lg transition-colors"
                         >
                           Cerrar
+                        </button>
+                      )}
+                      {esAdminEmpresa() && p.estado === 'abierto' && (
+                        <button
+                          onClick={() => setConfirmAction({ type: 'cuentas', periodo: p })}
+                          title="Genera las cuentas de cobro de los trabajadores de turnos sin cerrar el período"
+                          className="text-xs border border-border hover:bg-muted px-2 py-1 rounded-lg transition-colors"
+                        >
+                          Cuentas de cobro
                         </button>
                       )}
                       {puedeGestionarNomina() && p.estado === 'cerrado' && (

@@ -13,7 +13,7 @@ import { RegistrosTab } from '../components/RegistrosTab';
 import { LiquidacionTab } from '../components/LiquidacionTab';
 import { PeriodoPasos } from '../components/PeriodoPasos';
 import { ConfirmarAccionPeriodo, type AccionPeriodo } from '../components/ConfirmarAccionPeriodo';
-import { puedeGestionarNomina } from '../permisos';
+import { puedeGestionarNomina, esAdminEmpresa } from '../permisos';
 import { CorregirModal } from '../components/CorregirModal';
 import { CrearRegistroModal } from '../components/CrearRegistroModal';
 import { DescuentoModal } from '../components/DescuentoModal';
@@ -156,6 +156,15 @@ export function PeriodoDetailPage() {
               className="text-sm border border-border hover:bg-muted px-3 py-1.5 rounded-lg transition-colors"
             >
               Cerrar período
+            </button>
+          )}
+          {esAdminEmpresa() && periodo.estado === 'abierto' && (
+            <button
+              onClick={() => setAccion({ type: 'cuentas', periodo })}
+              title="Genera las cuentas de cobro de los trabajadores de turnos sin cerrar el período"
+              className="text-sm border border-border hover:bg-muted px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Generar cuentas de cobro
             </button>
           )}
           {puedeGestionarNomina() && periodo.estado === 'cerrado' && (
