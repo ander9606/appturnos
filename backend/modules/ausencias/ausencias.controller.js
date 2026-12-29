@@ -24,9 +24,19 @@ async function actualizarEstado(req, res) {
   res.json({ success: true, data, message: `Ausencia ${req.body.estado}` });
 }
 
+async function acortar(req, res) {
+  const data = await AusenciasService.acortar(req.empresa_id, Number(req.params.id), req.body.fecha_fin);
+  res.json({ success: true, data, message: 'Ausencia acortada' });
+}
+
+async function anular(req, res) {
+  const data = await AusenciasService.anular(req.empresa_id, Number(req.params.id));
+  res.json({ success: true, data, message: 'Ausencia anulada' });
+}
+
 async function contarPendientes(req, res) {
   const total = await AusenciasService.contarPendientes(req.empresa_id);
   res.json({ success: true, data: { total } });
 }
 
-module.exports = { listar, crear, actualizarEstado, contarPendientes };
+module.exports = { listar, crear, actualizarEstado, acortar, anular, contarPendientes };

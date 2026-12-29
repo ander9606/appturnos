@@ -31,11 +31,13 @@ router.get(
 // GET /api/ausencias/pendientes-count — badge para gestores
 router.get('/pendientes-count', verificarRol(GESTORES), ctrl.contarPendientes);
 
-// POST /api/ausencias — trabajador crea solicitud
+// POST /api/ausencias — el trabajador la solicita (pendiente); el gestor la registra
+// para un trabajador_id y queda aprobada (ver ausencias.service.js#crear).
 router.post(
   '/',
-  verificarRol([ROLES.TRABAJADOR_TURNOS, ROLES.TRABAJADOR_NOMINA]),
+  verificarRol([ROLES.TRABAJADOR_TURNOS, ROLES.TRABAJADOR_NOMINA, ...GESTORES]),
   [
+    body('trabajador_id').optional().isInt({ min: 1 }).withMessage('trabajador_id inválido'),
     body('tipo').isIn(['vacaciones','permiso','incapacidad','otro']).withMessage('tipo inválido'),
     body('fecha_inicio').isISO8601().withMessage('fecha_inicio inválida'),
     body('fecha_fin').isISO8601().withMessage('fecha_fin inválida'),
@@ -56,6 +58,29 @@ router.patch(
   ],
   validar,
   ctrl.actualizarEstado
+);
+
+// PATCH /api/ausencias/:id/fin — el trabajador volvió antes: nuevo último día
+router.patch(
+  '/:id/fin',
+  verificarRol(GESTORES),
+  verificarSuscripcion,
+  [
+    param('id').isInt({ min: 1 }).withMessage('id inválido'),
+    body('fecha_fin').isISO8601().withMessage('fecha_fin inválida'),
+  ],
+  validar,
+  ctrl.acortar
+);
+
+// PATCH /api/ausencias/:id/anular — anula una ausencia ya aprobada
+router.patch(
+  '/:id/anular',
+  verificarRol(GESTORES),
+  verificarSuscripcion,
+  [param('id').isInt({ min: 1 }).withMessage('id inválido')],
+  validar,
+  ctrl.anular
 );
 
 module.exports = router;

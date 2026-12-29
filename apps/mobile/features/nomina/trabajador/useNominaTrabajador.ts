@@ -27,6 +27,9 @@ import {
 import { useMisDescuentos } from '../descuentos/useDescuentos';
 import { useHorasPreviasSemana } from '../useHorasPreviasSemana';
 import { useMisCompensatorios } from '../compensatorios/useCompensatorios';
+import { useAusencias } from '@/features/ausencias/useAusencias';
+import { vacacionRelevante } from '@/features/ausencias/vacaciones';
+import type { Ausencia } from '@api-client';
 import {
   getValorHora,
   calcularResumenPeriodo,
@@ -150,6 +153,8 @@ export interface NominaTrabajadorState {
   registroHoy:   RegistroDiario | null;
   estadoHoy:     EstadoHoy;
   todayISO:      string;
+  /** Vacaciones aprobadas en curso, o las próximas (≤ 7 días). En curso bloquean el ingreso. */
+  vacacion:      { ausencia: Ausencia; enCurso: boolean } | null;
 
   // Liquidación real (bruto/neto/descuentos) — la misma que ve el gestor, filtrada a su propia línea.
   miLiquidacion: LiquidacionLinea | undefined;
@@ -270,9 +275,16 @@ export function useNominaTrabajador(): NominaTrabajadorState {
     [registros, todayISO],
   );
 
+  // Vacaciones aprobadas (las propias: el backend filtra al trabajador). Bloquean el ingreso.
+  const { data: ausenciasResp } = useAusencias();
+  const vacacion = useMemo(
+    () => vacacionRelevante(ausenciasResp?.data ?? [], todayISO),
+    [ausenciasResp, todayISO],
+  );
+
   const estadoHoy: EstadoHoy = useMemo(
-    () => getEstadoHoy(registroHoy, periodoActivo?.estado === 'abierto'),
-    [registroHoy, periodoActivo],
+    () => getEstadoHoy(registroHoy, periodoActivo?.estado === 'abierto', vacacion?.enCurso ?? false),
+    [registroHoy, periodoActivo, vacacion],
   );
 
   // ── Liquidación real (backend la filtra a esta sola línea) ───────────────
@@ -406,6 +418,7 @@ export function useNominaTrabajador(): NominaTrabajadorState {
     registroHoy,
     estadoHoy,
     todayISO,
+    vacacion,
     miLiquidacion,
     tipoContrato,
     misDescuentos,

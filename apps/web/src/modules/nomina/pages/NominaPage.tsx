@@ -13,6 +13,7 @@ import { StatCard } from '@/shared/components/StatCard';
 import { fmtPeriodo, fmtCOP, bogotaToday } from '@/shared/lib/format';
 import { LiquidacionEventualView } from '../components/LiquidacionEventualView';
 import { CompensatoriosTab } from '../components/CompensatoriosTab';
+import { AusenciasTab } from '../components/AusenciasTab';
 
 const ESTADO_BADGE: Record<EstadoPeriodo, string> = {
   abierto: 'bg-success-light text-success',
@@ -28,7 +29,7 @@ const TIPO_LABEL: Record<TipoPeriodo, string> = {
 
 export function NominaPage() {
   const navigate = useNavigate();
-  const [vista, setVista] = useState<'periodos' | 'eventual' | 'compensatorios'>('periodos');
+  const [vista, setVista] = useState<'periodos' | 'eventual' | 'compensatorios' | 'ausencias'>('periodos');
   const [filtroEstado, setFiltroEstado] = useState<EstadoPeriodo | undefined>(undefined);
   const [showModal, setShowModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<AccionPeriodo | null>(null);
@@ -72,7 +73,7 @@ export function NominaPage() {
         {([
           { value: 'periodos' as const, label: 'Períodos' },
           { value: 'eventual' as const, label: 'Turnos extra' },
-          ...(puedeGestionarNomina() ? [{ value: 'compensatorios' as const, label: 'Compensatorios' }] : []),
+          ...(puedeGestionarNomina() ? [{ value: 'compensatorios' as const, label: 'Compensatorios' }, { value: 'ausencias' as const, label: 'Vacaciones y ausencias' }] : []),
         ]).map(t => (
           <button
             key={t.value}
@@ -92,6 +93,8 @@ export function NominaPage() {
         <LiquidacionEventualView />
       ) : vista === 'compensatorios' ? (
         <CompensatoriosTab />
+      ) : vista === 'ausencias' ? (
+        <AusenciasTab />
       ) : (
       <>
       <div className="flex gap-1 mb-4 border-b border-border">

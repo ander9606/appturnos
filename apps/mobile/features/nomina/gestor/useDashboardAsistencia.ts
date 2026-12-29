@@ -5,11 +5,12 @@
  *   1. Trabajadores nomina activos de la empresa
  *   2. Registros de HOY (estado actual del marcaje)
  *   3. Registros de la semana actual (horas acumuladas vs límite legal)
+ *   4. Vacaciones aprobadas (quien está de vacaciones no figura como "Sin registro")
  */
 
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { trabajadoresApi, nominaApi } from '@api-client';
+import { trabajadoresApi, nominaApi, ausenciasApi } from '@api-client';
 import type { Trabajador, RegistroDiario } from '@api-client';
 import { getJornadaLegalSemanal } from '../trabajador/nominaTrabajadorUtils';
 import { toISODate, bogotaToday } from '@/lib/formatters';
@@ -51,6 +52,8 @@ export interface FilaDashboard {
   horasExtra:      number;
   horasFestivo:    number; // festivo habitual: fuera del cupo semanal
   horasNocturnas:  number; // always carry the +35 % night surcharge, shown separately
+  /** Último día de las vacaciones aprobadas que cubren hoy, o null. */
+  vacacionesHasta: string | null;
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────
@@ -62,7 +65,7 @@ export function useDashboardAsistencia() {
   const year    = new Date().getFullYear();
   const limite  = getJornadaLegalSemanal(year);
 
-  const [queryTrabajadores, queryHoy, querySemana] = useQueries({
+  const [queryTrabajadores, queryHoy, querySemana, queryVacaciones] = useQueries({
     queries: [
       {
         queryKey: ['trabajadores', 'nomina', 'activos'],
@@ -81,6 +84,11 @@ export function useDashboardAsistencia() {
         staleTime: 60_000,
         refetchInterval: 60_000, // incluye el turno de hoy en curso — igual que queryHoy
       },
+      {
+        queryKey: ['ausencias', { estado: 'aprobada', limit: 100 }],
+        queryFn: () => ausenciasApi.listar({ estado: 'aprobada', limit: 100 }),
+        staleTime: 5 * 60_000,
+      },
     ],
   });
 
@@ -88,6 +96,11 @@ export function useDashboardAsistencia() {
     const trabajadores = queryTrabajadores.data?.data ?? [];
     const registrosHoy    = queryHoy.data?.data     ?? [];
     const registrosSemana = querySemana.data?.data  ?? [];
+    const vacacionesHoy = new Map<number, string>(
+      (queryVacaciones.data?.data ?? [])
+        .filter((a) => a.tipo === 'vacaciones' && a.fecha_inicio <= hoy && hoy <= a.fecha_fin)
+        .map((a) => [a.trabajador_id, a.fecha_fin]),
+    );
 
     // índice por trabajador_id para acceso O(1)
     const hoyPorTrabajador = new Map<number, RegistroDiario>(
@@ -116,9 +129,10 @@ export function useDashboardAsistencia() {
       const reg = hoyPorTrabajador.get(t.id) ?? null;
       const horasSemana = Math.round((horasSemPorTrabajador.get(t.id) ?? 0) * 10) / 10;
 
+      const vacacionesHasta = vacacionesHoy.get(t.id) ?? null;
       let estado: EstadoAsistencia;
       if (!reg || !reg.hora_entrada) {
-        estado = reg?.tipo_dia && reg.tipo_dia !== 'ordinario' ? 'especial' : 'ausente';
+        estado = vacacionesHasta || (reg?.tipo_dia && reg.tipo_dia !== 'ordinario') ? 'especial' : 'ausente';
       } else if (!reg.hora_salida) {
         estado = 'en_jornada';
       } else {
@@ -137,6 +151,7 @@ export function useDashboardAsistencia() {
         horasExtra:    Math.max(0, Math.round((horasSemana - limite) * 10) / 10),
         horasFestivo: Math.round((horasFestPorTrabajador.get(t.id) ?? 0) * 10) / 10,
         horasNocturnas,
+        vacacionesHasta,
       };
     }).sort((a, b) => {
       // Orden: en_jornada → ausente → completo → especial
@@ -149,6 +164,8 @@ export function useDashboardAsistencia() {
     queryTrabajadores.data,
     queryHoy.data,
     querySemana.data,
+    queryVacaciones.data,
+    hoy,
     limite,
   ]);
 

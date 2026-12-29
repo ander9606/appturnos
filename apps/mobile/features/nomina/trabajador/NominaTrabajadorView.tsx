@@ -93,6 +93,7 @@ export function NominaTrabajadorView() {
     registroHoy,
     estadoHoy,
     todayISO,
+    vacacion,
     miLiquidacion,
     tipoContrato,
     misDescuentos,
@@ -224,6 +225,7 @@ export function NominaTrabajadorView() {
           horasPeriodoAnterior={horasSemanaPeriodoAnterior}
           registroHoy={registroHoy}
           compensatorios={compensatorios}
+          vacacion={vacacion}
           isRefetching={isRefetching}
           onRefresh={onRefresh}
           primaryColor={theme.primary}

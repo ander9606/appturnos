@@ -138,3 +138,27 @@ export function festivosColombia(anio: number): Record<string, string> {
 export function nombreFestivo(fecha: string): string | undefined {
   return festivosColombia(Number(fecha.slice(0, 4)))[fecha.slice(0, 10)];
 }
+
+/**
+ * Días hábiles de un rango de vacaciones (ambos extremos incluidos): de lunes a sábado,
+ * sin festivos — la regla general del CST; los domingos y festivos no se descuentan de las vacaciones.
+ * `festivos` lista los que caen dentro del rango (incluso en domingo), para mostrarlos.
+ */
+// ponytail: sábado siempre hábil — upgrade path: un flag por empresa/trabajador si la jornada pactada es de lunes a viernes.
+export function diasHabilesRango(desde: string, hasta: string): { habiles: number; festivos: { fecha: string; nombre: string }[] } {
+  let habiles = 0;
+  const festivos: { fecha: string; nombre: string }[] = [];
+  for (let f = new Date(`${desde}T00:00:00Z`); aISO(f) <= hasta; f = sumarDias(f, 1)) {
+    const nombre = nombreFestivo(aISO(f));
+    if (nombre) festivos.push({ fecha: aISO(f), nombre });
+    else if (f.getUTCDay() !== 0) habiles++;
+  }
+  return { habiles, festivos };
+}
+
+/** Primer día hábil (lunes a sábado, no festivo) después de `fecha`: el día en que vuelve de vacaciones. */
+export function diaHabilSiguiente(fecha: string): string {
+  let f = sumarDias(new Date(`${fecha}T00:00:00Z`), 1);
+  while (f.getUTCDay() === 0 || nombreFestivo(aISO(f))) f = sumarDias(f, 1);
+  return aISO(f);
+}

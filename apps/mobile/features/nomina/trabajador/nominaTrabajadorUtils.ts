@@ -71,6 +71,7 @@ export function getJornadaLegalSemanal(year: number): number {
 
 export type EstadoHoy =
   | 'sin_periodo'
+  | 'vacaciones'            // vacaciones aprobadas que cubren hoy — el backend bloquea el ingreso
   | 'compensatorio'         // hoy es su descanso compensatorio — no debe marcar entrada
   | 'sin_registro'
   | 'en_jornada'
@@ -467,7 +468,10 @@ export function aplicarCompensatorios(
 export function getEstadoHoy(
   registroHoy: RegistroDiario | null,
   hayPeriodoAbierto: boolean,
+  enVacaciones = false,
 ): EstadoHoy {
+  // Antes que el período: de vacaciones no se marca aunque haya o no período abierto.
+  if ((enVacaciones && !registroHoy?.hora_entrada) || registroHoy?.tipo_dia === 'vacacion') return 'vacaciones';
   if (!hayPeriodoAbierto)                          return 'sin_periodo';
   if (registroHoy?.tipo_dia === 'compensatorio')   return 'compensatorio';
   if (!registroHoy?.hora_entrada)                  return 'sin_registro';
