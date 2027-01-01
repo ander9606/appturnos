@@ -93,6 +93,9 @@ export const nominaApi = {
   periodoActivoEventual: () =>
     api.get('/turnos/eventual/periodo-activo').then(r => r.data),
 
+  periodosEventual: () =>
+    api.get('/turnos/eventual/periodos', { params: { segmento: 'nomina' } }).then(r => r.data),
+
   liquidacionEventual: (periodoId: number) =>
     api.get(`/turnos/eventual/${periodoId}/liquidacion`).then(r => r.data),
 

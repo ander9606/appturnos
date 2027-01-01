@@ -6,7 +6,8 @@ import { ConfirmModal } from '@/shared/components/ConfirmModal';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { StatCard } from '@/shared/components/StatCard';
 import { fmtCOP, fmtHrs, fmtDate, bogotaToday } from '@/shared/lib/format';
-import { usePeriodoActivoEventual, useLiquidacionEventual, useLiquidarEventual } from '../hooks/useNomina';
+import { useState } from 'react';
+import { usePeriodoActivoEventual, usePeriodosEventual, useLiquidacionEventual, useLiquidarEventual } from '../hooks/useNomina';
 import type { PeriodoTurnoEventual, LineaLiquidacionEventual } from '@/modules/turnos/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 
@@ -19,7 +20,12 @@ import { EmptyState } from '@/shared/components/EmptyState';
 export function LiquidacionEventualView() {
   const { confirmState, confirm, close } = useConfirm();
   const { data: periodoResp, isLoading: loadingPeriodo, isError, error, refetch } = usePeriodoActivoEventual();
-  const periodo: PeriodoTurnoEventual | undefined = periodoResp?.data?.nomina;
+  const { data: periodosResp } = usePeriodosEventual();
+  const periodos: PeriodoTurnoEventual[] = periodosResp?.data ?? [];
+  const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
+  // Por defecto el activo; el selector permite ir a trimestres ya vencidos.
+  const activo: PeriodoTurnoEventual | undefined = periodoResp?.data?.nomina;
+  const periodo = periodos.find(p => p.id === seleccionadoId) ?? activo;
   const { data: liqResp, isLoading: loadingLiq } = useLiquidacionEventual(periodo?.id ?? null);
   const lineas: LineaLiquidacionEventual[] = liqResp?.data?.lineas ?? [];
   const totalGeneral: number = liqResp?.data?.total_general ?? 0;
@@ -38,6 +44,20 @@ export function LiquidacionEventualView() {
       <div className="flex items-center justify-between mb-4">
         <div>
           <p className="text-xs text-muted-foreground uppercase tracking-wide">Período trimestral</p>
+          {periodos.length > 1 && (
+            <select
+              value={periodo.id}
+              onChange={e => setSeleccionadoId(Number(e.target.value))}
+              aria-label="Trimestre"
+              className="mb-1 border border-border rounded-lg px-2 py-1 text-sm bg-card"
+            >
+              {periodos.map(p => (
+                <option key={p.id} value={p.id}>
+                  {fmtDate(p.fecha_inicio)} – {fmtDate(p.fecha_fin)}{p.id === activo?.id ? ' (actual)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
           <p className="text-sm font-medium text-foreground">
             {fmtDate(periodo.fecha_inicio)} – {fmtDate(periodo.fecha_fin)}
             <span className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${

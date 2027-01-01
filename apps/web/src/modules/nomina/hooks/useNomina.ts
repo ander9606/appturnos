@@ -136,6 +136,15 @@ export function usePeriodoActivoEventual() {
   });
 }
 
+/** Trimestres (activo + vencidos) del segmento 'nomina'. */
+export function usePeriodosEventual() {
+  return useQuery({
+    queryKey: ['nomina', 'eventual', 'periodos'] as const,
+    queryFn: () => nominaApi.periodosEventual(),
+    staleTime: 60_000,
+  });
+}
+
 export function useLiquidacionEventual(periodoId: number | null) {
   return useQuery({
     queryKey: KEYS.liquidacionEventual(periodoId!),
