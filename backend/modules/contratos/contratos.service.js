@@ -27,7 +27,7 @@ async function adjuntarDescuentos(contrato) {
 }
 const {
   ROLES,
-  SALARIO_MINIMO_DIARIO_COP,
+  salarioMinimoDiarioEn,
   CONTRATOS_ACUMULATIVOS_LIMITE,
   CONTRATOS_ACUMULATIVOS_ALERTA,
 } = require('../../config/constants');
@@ -55,10 +55,11 @@ function limpiarCamposSensibles(contrato, usuario) {
   return contrato;
 }
 
-function validarSalarioMinimo(valorDia) {
-  if (valorDia < SALARIO_MINIMO_DIARIO_COP) {
+function validarSalarioMinimo(valorDia, fecha) {
+  const minimo = salarioMinimoDiarioEn(fecha);
+  if (valorDia < minimo) {
     throw new AppError(
-      `El salario diario debe ser mínimo $${SALARIO_MINIMO_DIARIO_COP.toLocaleString('es-CO')}. ` +
+      `El salario diario debe ser mínimo $${minimo.toLocaleString('es-CO')}. ` +
       `Propuesto: $${valorDia.toLocaleString('es-CO')}`,
       400
     );
@@ -118,7 +119,7 @@ const ContratosService = {
     exigirNoFallido(asignacion.estado);
 
     // Validar salario mínimo
-    validarSalarioMinimo(asignacion.tarifa_dia);
+    validarSalarioMinimo(asignacion.tarifa_dia, asignacion.oferta_fecha);
 
     // Obtener tipo de contrato de la empresa (guarda 'laboral'/'prestacion_servicios'
     // en minúscula; contratos_diarios.tipo_contrato espera 'LABORAL'/'PRESTACION_SERVICIOS')

@@ -177,7 +177,7 @@ When a payroll period is closed, `cerrarConSnapshot()` in `periodos.model.js` at
 | `HORA_FIN_NOCTURNO` | 6 | Night surcharge ends 06:00 |
 | `RECARGOS.*` | 1.25 / 1.75 / 0.35 | Extra diurna / extra nocturna / night surcharge only. Ordinary night hours pay ×0.35 for salaried workers (salary already covers the base hour) and ×1.35 for `tarifa_hora` workers (their night hours aren't in `horas_ordinarias`) — `desglosarPagoNomina(..., { salarioFijo })`, returned as `recargo_nocturno` |
 | `RECARGO_FESTIVO_VIGENCIAS` | 1.75 → 1.80 (2025-07-01) → 1.90 (2026-07-01) → 2.00 (2027-07-01) | Sunday/holiday multiplier by date (Ley 2466 art. 14) |
-| `SMMLV_COP` / `SUBSIDIO_TRANSPORTE_COP` | 1.750.905 / 249.095 | 2026 values — update every January |
+| `SMMLV_VIGENCIAS` | 2026: 1.750.905 / 249.095 (SMMLV / auxilio transporte) | Table by date like the others, read with `smmlvEn(fecha)` (pass the period's `fecha_fin`; `salarioMinimoDiarioEn(fecha)` for the daily minimum). **Every January: add a row on top** in `constants.js`, `api-client/src/laboral.ts` and `apps/web/src/shared/laboral.ts` |
 
 Salary and transport allowance are prorated by **commercial 30-day months**: `diasPagoPeriodo(periodo)` returns 15 for any quincena, 30 for any month (28/29/31-day months included) and 7 for a weekly period; `diasComerciales(desde, hasta)` (days360-style) is used for arbitrary report ranges. Never prorate by calendar days.
 

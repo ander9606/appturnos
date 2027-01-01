@@ -4,9 +4,21 @@
  * mantener sincronizados si cambian las tarifas o el SMMLV.
  */
 
-// Salario mínimo mensual legal vigente. Cambia cada 1-ene por decreto del
-// Gobierno — actualizar aquí. Valor 2026 (Decreto 1469 de 2025).
-export const SMMLV_COP = 1_750_905;
+// SMMLV y auxilio de transporte por vigencia, del más reciente al más antiguo
+// (espejo de SMMLV_VIGENCIAS en backend/config/constants.js). CADA ENERO: agregar
+// la fila del año arriba, en backend, api-client y web a la vez.
+const SMMLV_VIGENCIAS = [
+  { desde: '0000-01-01', smmlv: 1_750_905, auxilio: 249_095 },
+];
+
+/** SMMLV y auxilio vigentes en `fecha` ('YYYY-MM-DD'; sin fecha = hoy en Colombia). */
+export function smmlvEn(fecha?: string): { smmlv: number; auxilio: number } {
+  const iso = fecha ? fecha.slice(0, 10) : new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bogota' });
+  return SMMLV_VIGENCIAS.find((v) => v.desde <= iso)!;
+}
+
+/** SMMLV vigente hoy. Para un período concreto usar smmlvEn(fecha). */
+export const SMMLV_COP = smmlvEn().smmlv;
 
 // Jornada de 42 h/semana (Ley 2101): 42 ÷ 6 días × 30 = 210. Espejo de backend/config/constants.js.
 export const JORNADA_SEMANAL_HORAS = 42;
@@ -45,11 +57,11 @@ export interface Deducciones {
  * trabajador con contrato laboral: salud (4%) + pensión (4%, más el aporte
  * al Fondo de Solidaridad Pensional si el IBC ≥ 4 SMMLV).
  */
-export function calcularDeducciones(ibc: number): Deducciones {
+export function calcularDeducciones(ibc: number, fecha?: string): Deducciones {
   const base = Number(ibc) || 0;
   const salud = base * DEDUCCION_SALUD;
 
-  const smmlvDevengados = base / SMMLV_COP;
+  const smmlvDevengados = base / smmlvEn(fecha).smmlv;
   const tramo = [...FONDO_SOLIDARIDAD_TRAMOS].reverse().find((t) => smmlvDevengados >= t.desdeSmmlv);
   const fondoSolidaridadTasa = tramo?.tasa ?? 0;
   const pension = base * (DEDUCCION_PENSION + fondoSolidaridadTasa);
