@@ -6,6 +6,7 @@ const TrabajadoresModel = require('../trabajadores/trabajadores.model');
 const AppError = require('../../utils/AppError');
 const { ROLES } = require('../../config/constants');
 const { calcularPeriodoActual } = require('../../utils/periodoCiclo');
+const { calcularPeriodo, restarDias } = require('../../utils/fechasColombiaCalc');
 
 /**
  * Cadencia y alcance de cada segmento de turnos eventuales.
@@ -45,6 +46,22 @@ const TurnosEventualService = {
       autoCrearSegmento(empresaId, 'turnos', empresa),
     ]);
     return { nomina, turnos };
+  },
+
+  /**
+   * Períodos del segmento (activo + vencidos) para poder consultar/liquidar uno que ya pasó.
+   * Las filas se crean al consultar, así que un trimestre que nadie abrió no existe: se
+   * garantiza al menos el inmediatamente anterior al activo.
+   */
+  async listar(empresaId, segmento) {
+    if (!SEGMENTOS[segmento]) throw new AppError('Segmento inválido', 400);
+    const empresa = await EmpresasModel.obtenerParaAdmin(empresaId);
+    const activo = await autoCrearSegmento(empresaId, segmento, empresa);
+    const previo = calcularPeriodo(activo.tipo, restarDias(activo.fecha_inicio, 1));
+    if (!(await TurnosEventualModel.obtenerActivo(empresaId, segmento, previo.fecha_inicio))) {
+      await TurnosEventualModel.crear(empresaId, { segmento, ...previo });
+    }
+    return TurnosEventualModel.listar(empresaId, segmento);
   },
 
   async liquidacion(empresaId, periodoId, usuario) {

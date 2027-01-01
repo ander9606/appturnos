@@ -43,6 +43,16 @@ const TurnosEventualModel = {
     return row || null;
   },
 
+  /** Períodos del segmento, el más reciente primero (activos y vencidos). */
+  async listar(empresaId, segmento, limite = 8) {
+    const [rows] = await pool.query(
+      `SELECT ${COLS} FROM periodos_turno_eventual
+       WHERE empresa_id = ? AND segmento = ? ORDER BY fecha_inicio DESC LIMIT ?`,
+      [empresaId, segmento, limite]
+    );
+    return rows;
+  },
+
   async crear(empresaId, { segmento, tipo, fecha_inicio, fecha_fin }) {
     const [res] = await pool.query(
       `INSERT INTO periodos_turno_eventual (empresa_id, segmento, tipo, fecha_inicio, fecha_fin)

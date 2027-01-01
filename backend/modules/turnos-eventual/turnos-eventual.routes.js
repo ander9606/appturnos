@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const { param } = require('express-validator');
+const { param, query } = require('express-validator');
 const { validar } = require('../../middleware/validator');
 const { verificarToken, verificarRol } = require('../../middleware/authMiddleware');
 const verificarSuscripcion = require('../../middleware/verificarSuscripcion');
@@ -18,6 +18,7 @@ const VER      = [...GESTORES, ROLES.NOMINA, ROLES.TRABAJADOR_NOMINA];
 const idParam  = param('id').isInt({ min: 1 }).toInt().withMessage('id inválido');
 
 router.get('/periodo-activo', verificarToken, verificarRol(VER), ctrl.periodoActivo);
+router.get('/periodos', verificarToken, verificarRol(VER), [query('segmento').optional().isIn(['nomina', 'turnos'])], validar, ctrl.periodos);
 router.get('/:id/liquidacion', verificarToken, verificarRol(VER), [idParam], validar, ctrl.liquidacion);
 router.post('/:id/liquidar',   verificarToken, verificarRol(GESTORES), verificarSuscripcion, [idParam], validar, ctrl.liquidar);
 

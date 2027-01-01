@@ -16,6 +16,16 @@ export function usePeriodosEventual(enabled = true) {
   });
 }
 
+/** Trimestres (activo + vencidos) del segmento 'nomina', para consultar uno que ya pasó. */
+export function usePeriodosNomina(enabled = true) {
+  return useQuery({
+    queryKey: ['turnos-eventual', 'periodos', 'nomina'] as const,
+    queryFn:  () => turnosEventualApi.periodos('nomina'),
+    staleTime: 60_000,
+    enabled,
+  });
+}
+
 export function useLiquidacionEventual(periodoId: number | null) {
   return useQuery({
     queryKey: QK.liquidacion(periodoId!),

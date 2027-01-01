@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { usePeriodosEventual, useLiquidacionEventual, useLiquidarEventual } from '@/features/turnos/useTurnosEventual';
+import { usePeriodosEventual, usePeriodosNomina, useLiquidacionEventual, useLiquidarEventual } from '@/features/turnos/useTurnosEventual';
 import { bogotaToday } from '@/lib/formatters';
 import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/lib/theme';
@@ -105,7 +105,10 @@ export default function LiquidacionEventualScreen() {
   const esTrabajador = rol === 'trabajador_nomina';
   const { data: periodos, isLoading: loadingPeriodo, refetch: refetchPeriodo } = usePeriodosEventual();
   // Solo trabajadores de nómina: el personal de apoyo se liquida en /liquidacion-turnos.
-  const periodo = periodos?.nomina;
+  const { data: historial } = usePeriodosNomina();
+  const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
+  // Por defecto el activo; los chips permiten ir a trimestres ya vencidos.
+  const periodo = historial?.find((p) => p.id === seleccionadoId) ?? periodos?.nomina;
   const { data: liquidacion, isLoading: loadingLiq, refetch: refetchLiq, isRefetching } = useLiquidacionEventual(periodo?.id ?? null);
   const liquidarMutation = useLiquidarEventual();
 
@@ -166,6 +169,28 @@ export default function LiquidacionEventualScreen() {
             }
             ListHeaderComponent={
               <View className="mb-2 gap-3">
+                {historial && historial.length > 1 && (
+                  <View className="flex-row flex-wrap gap-2">
+                    {historial.map((p) => {
+                      const sel = p.id === periodo.id;
+                      return (
+                        <Pressable
+                          key={p.id}
+                          onPress={() => setSeleccionadoId(p.id)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: sel }}
+                          accessibilityLabel={`Trimestre ${formatRango(p.fecha_inicio, p.fecha_fin)}`}
+                          className={`px-3 py-1.5 rounded-xl border ${sel ? 'bg-violet-100 border-violet-300' : 'border-border'}`}
+                        >
+                          <Text className={`text-xs font-semibold ${sel ? 'text-violet-700' : 'text-muted-foreground'}`}>
+                            {formatRango(p.fecha_inicio, p.fecha_fin)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+
                 {/* Período info */}
                 <View className="bg-violet-50 border border-violet-200 rounded-2xl px-5 py-4 gap-2">
                   <View className="flex-row items-center justify-between">

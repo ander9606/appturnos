@@ -520,6 +520,21 @@ export default function LiquidacionTurnosScreen() {
                   })}
                 </View>
 
+                {/* Turnos extra de trabajadores de nómina: se liquidan por trimestre en otra pantalla (con selector de trimestres vencidos) */}
+                <TouchableOpacity
+                  onPress={() => router.push('/liquidacion-eventual')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver turnos extra de trabajadores de nómina por trimestre"
+                  className="flex-row items-center justify-between rounded-xl border px-4 h-11"
+                  style={{ borderColor: COLORS.border }}
+                >
+                  <View className="flex-row items-center gap-2">
+                    <Ionicons name="briefcase-outline" size={16} color={theme.primary} />
+                    <Text className="text-sm font-semibold text-foreground">Turnos extra de nómina (trimestral)</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.placeholder} />
+                </TouchableOpacity>
+
                 {/* Resumen global */}
                 {trabajadores.length > 0 && (
                   <View

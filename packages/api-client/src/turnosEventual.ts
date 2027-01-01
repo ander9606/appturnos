@@ -52,6 +52,11 @@ export const turnosEventualApi = {
     return api.get<PeriodosEventualActivos>('/api/turnos/eventual/periodo-activo');
   },
 
+  /** Períodos del segmento (activo + vencidos), el más reciente primero. */
+  periodos(segmento: SegmentoTurnoEventual = 'nomina'): Promise<PeriodoTurnoEventual[]> {
+    return api.get<PeriodoTurnoEventual[]>(`/api/turnos/eventual/periodos?segmento=${segmento}`);
+  },
+
   liquidacion(periodoId: number): Promise<LiquidacionEventualResponse> {
     return api.get<LiquidacionEventualResponse>(`/api/turnos/eventual/${periodoId}/liquidacion`);
   },
