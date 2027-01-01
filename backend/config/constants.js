@@ -169,12 +169,12 @@ const COMPENSATORIO_PLAZO_DIAS = 28;
 
 // ── Descuentos de ley (solo aplican a empresas.tipo_contrato = 'laboral') ──
 
-// Salario mínimo mensual (SMMLV) y auxilio de transporte por vigencia, del más
-// reciente al más antiguo: aplica la primera fila cuya `desde` sea <= la fecha
-// (ver smmlvEn() en laboralUtils.js), así un período viejo se liquida con los
-// valores de su época. CADA ENERO: agregar una fila arriba con los decretos del
-// año y copiarla en packages/api-client/src/laboral.ts y
-// apps/web/src/shared/laboral.ts (espejos).
+// Salario mínimo mensual (SMMLV) y auxilio de transporte: tabla BASE por vigencia, del más
+// reciente al más antiguo. Aplica la primera fila cuya `desde` sea <= la fecha (ver
+// smmlvEn() en laboralUtils.js), así un período viejo se liquida con los valores de su época.
+// Cada enero el super_admin agrega la vigencia nueva desde web /admin/smmlv (tabla
+// smmlv_vigencias, migración 130): no hace falta tocar este archivo. Estas filas son el
+// respaldo si la tabla está vacía y lo que usan los tests.
 // 2026: Decreto 1469 (SMMLV) y 1470 (auxilio) de 2025.
 // ponytail: 2026 cubre también todo lo anterior (no hay clientes con períodos
 // previos) — upgrade path: agregar las filas de años anteriores si hacen falta.
@@ -239,14 +239,6 @@ const TIPOS_CONTRATO = {
   PRESTACION_SERVICIOS: 'PRESTACION_SERVICIOS',
 };
 
-// Salario mínimo diario (SMMLV ÷ 30 días) de la vigencia de `fecha`
-// (sin fecha = hoy en Colombia).
-const salarioMinimoDiarioEn = (fecha) => {
-  const iso = fecha
-    ? String(fecha).slice(0, 10)
-    : new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bogota' });
-  return Math.ceil(SMMLV_VIGENCIAS.find((v) => v.desde <= iso).smmlv / 30);
-};
 
 // Descuentos por turno: CST art. 113 — la multa no puede superar la quinta parte del
 // salario de un día. Aplicamos el tope al total de descuentos del turno (pendientes +
@@ -309,7 +301,6 @@ module.exports = {
   HORAS_CANCELACION_SIN_PENALIZACION,
   CALIFICACION_CANCELACION_TARDIA,
   TIPOS_CONTRATO,
-  salarioMinimoDiarioEn,
   CONTRATOS_ACUMULATIVOS_LIMITE,
   CONTRATOS_ACUMULATIVOS_ALERTA,
   DESCUENTO_TURNO_TOPE_DIARIO_DIVISOR,

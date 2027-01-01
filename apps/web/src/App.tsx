@@ -32,6 +32,7 @@ const ReportesPage = lazy(() => import('@/modules/reportes/pages/ReportesPage').
 const SuperAdminPage = lazy(() => import('@/modules/admin/pages/SuperAdminPage').then((m) => ({ default: m.SuperAdminPage })));
 const EmpresaDetailPage = lazy(() => import('@/modules/admin/pages/EmpresaDetailPage').then((m) => ({ default: m.EmpresaDetailPage })));
 const WompiEventosPage = lazy(() => import('@/modules/admin/pages/WompiEventosPage').then((m) => ({ default: m.WompiEventosPage })));
+const SmmlvPage = lazy(() => import('@/modules/admin/pages/SmmlvPage').then((m) => ({ default: m.SmmlvPage })));
 const PlanesPage = lazy(() => import('@/modules/admin/pages/PlanesPage').then((m) => ({ default: m.PlanesPage })));
 
 /** Envuelve una página lazy en su propio Suspense, para que el spinner solo
@@ -93,6 +94,7 @@ export default function App() {
               <Route path="admin/empresas/:id" element={p(<EmpresaDetailPage />)} />
               <Route path="admin/wompi-eventos" element={p(<WompiEventosPage />)} />
               <Route path="admin/planes" element={p(<PlanesPage />)} />
+              <Route path="admin/smmlv" element={p(<SmmlvPage />)} />
             </Route>
           </Route>
         </Route>

@@ -413,8 +413,7 @@ La fuente de verdad es `backend/config/constants.js`; el resto de la app tiene c
 
 | Constante | Valor | Qué controla | Revisar |
 | --- | --- | --- | --- |
-| `SMMLV_COP` | 1.750.905 | Salario mínimo 2026: auxilio, fondo de solidaridad, mínimo diario | Cada enero |
-| `SUBSIDIO_TRANSPORTE_COP` | 249.095 | Auxilio de transporte mensual | Cada enero |
+| `SMMLV_VIGENCIAS` (base) + tabla `smmlv_vigencias` | 2026: 1.750.905 y 249.095 | Salario mínimo y auxilio de transporte por fecha: auxilio, fondo de solidaridad, mínimo diario | Cada enero: el super_admin agrega la vigencia en `/admin/smmlv` (no requiere despliegue) y se avisa por correo a los administradores de cada empresa |
 | `SUBSIDIO_TRANSPORTE_TOPE_SMMLV` | 2 | Tope salarial para tener auxilio | Si cambia la ley |
 | `HORAS_MES_NOMINA` | 210 | Divisor salario → valor hora | Si cambia la jornada |
 | `JORNADA_SEMANAL_HORAS` | 42 | Cupo ordinario semanal | Si cambia la jornada |

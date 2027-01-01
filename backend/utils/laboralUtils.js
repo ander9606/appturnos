@@ -211,9 +211,34 @@ function vigenteEn(tabla, fecha) {
   return tabla.find((v) => v.desde <= iso);
 }
 
+/**
+ * Suma a la tabla base las filas de smmlv_vigencias (el super_admin las agrega cada enero).
+ * Si una `desde` coincide gana la de la tabla. Devuelve la lista del más reciente al más antiguo.
+ */
+function combinarVigencias(base, filas) {
+  const porDesde = new Map(base.map((v) => [v.desde, v]));
+  for (const f of filas) {
+    porDesde.set(f.desde, { desde: f.desde, smmlv: Number(f.smmlv), auxilio: Number(f.auxilio) });
+  }
+  return [...porDesde.values()].sort((a, b) => b.desde.localeCompare(a.desde));
+}
+
+// Vigencias activas: la base de constants.js hasta que smmlv.model.js cargue las de la tabla
+// (al arrancar, cada 5 min y al guardar una nueva). Lectura síncrona a propósito: los cálculos
+// de nómina son funciones puras y no esperan a la base de datos.
+let _smmlvVigencias = SMMLV_VIGENCIAS;
+function setSmmlvVigencias(filas) {
+  _smmlvVigencias = combinarVigencias(SMMLV_VIGENCIAS, filas);
+}
+
 /** { smmlv, auxilio } vigentes en `fecha` (sin fecha = hoy en Colombia). */
 function smmlvEn(fecha) {
-  return vigenteEn(SMMLV_VIGENCIAS, fecha);
+  return vigenteEn(_smmlvVigencias, fecha);
+}
+
+/** Salario mínimo diario (SMMLV ÷ 30, redondeado hacia arriba) vigente en `fecha`. */
+function salarioMinimoDiarioEn(fecha) {
+  return Math.ceil(smmlvEn(fecha).smmlv / 30);
 }
 
 /** Hora (0-23) en que empieza el trabajo nocturno en `fecha` (Ley 2466: 19 desde 25-dic-2025). */
@@ -618,4 +643,7 @@ module.exports = {
   calcularDeducciones,
   calcularSubsidioTransporte,
   smmlvEn,
+  salarioMinimoDiarioEn,
+  combinarVigencias,
+  setSmmlvVigencias,
 };

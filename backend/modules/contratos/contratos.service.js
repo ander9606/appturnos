@@ -27,11 +27,11 @@ async function adjuntarDescuentos(contrato) {
 }
 const {
   ROLES,
-  salarioMinimoDiarioEn,
   CONTRATOS_ACUMULATIVOS_LIMITE,
   CONTRATOS_ACUMULATIVOS_ALERTA,
 } = require('../../config/constants');
 const EmpresasModel = require('../empresas/empresas.model');
+const { salarioMinimoDiarioEn } = require('../../utils/laboralUtils');
 
 function verificarAcceso(contrato, usuario) {
   if (

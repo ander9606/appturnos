@@ -93,6 +93,35 @@ const AdminController = {
     }
   },
 
+  // GET /api/admin/smmlv
+  async listarSmmlv(req, res, next) {
+    try {
+      res.json({ success: true, data: await AdminService.listarSmmlv() });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // GET /api/admin/smmlv/vista-previa
+  async vistaPreviaSmmlv(req, res, next) {
+    try {
+      res.json({ success: true, data: await AdminService.vistaPreviaSmmlv(req.query.smmlv, req.query.auxilio) });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // POST /api/admin/smmlv
+  async crearSmmlv(req, res, next) {
+    try {
+      const { desde, smmlv, auxilio } = req.body;
+      const data = await AdminService.crearSmmlv({ desde, smmlv, auxilio }, req.usuario.sub);
+      res.status(201).json({ success: true, data, message: 'Vigencia guardada; se avisará por correo a los administradores' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // PUT /api/admin/planes/:codigo
   async actualizarPlan(req, res, next) {
     try {

@@ -94,6 +94,31 @@ export function useGenerarLinkPago(id: number) {
   });
 }
 
+export function useSmmlv() {
+  return useQuery({ queryKey: ['admin', 'smmlv'], queryFn: adminApi.listarSmmlv, staleTime: 60_000 });
+}
+
+/** Vista previa solo cuando hay valores completos y válidos (no se pide en cada tecla inválida). */
+export function useSmmlvVistaPrevia(smmlv: number, auxilio: number, habilitado: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'smmlv', 'vista-previa', smmlv, auxilio],
+    queryFn: () => adminApi.vistaPreviaSmmlv(smmlv, auxilio),
+    enabled: habilitado,
+  });
+}
+
+export function useCrearSmmlv() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.crearSmmlv,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'smmlv'] });
+      toast.success('Vigencia guardada — se avisa por correo a los administradores de cada empresa');
+    },
+    onError: (err: unknown) => toast.error(getErrMsg(err)),
+  });
+}
+
 export function usePlanes() {
   return useQuery({
     queryKey: ['admin', 'planes'],
