@@ -1,5 +1,5 @@
 import { api } from '@/shared/api/axios';
-import type { EmpresaAdmin, Plan, PlanConfig, ActualizarPlanPayload } from '../types';
+import type { EmpresaAdmin, Plan, PlanConfig, ActualizarPlanPayload, SmmlvVigencia, SmmlvVistaPrevia } from '../types';
 
 export const adminApi = {
   getReportes: () =>
@@ -25,6 +25,15 @@ export const adminApi = {
 
   generarLinkPago: (id: number, data: { plan: Plan; meses: number }) =>
     api.post(`/admin/empresas/${id}/link-pago`, data).then(r => r.data),
+
+  listarSmmlv: () =>
+    api.get<{ data: SmmlvVigencia[] }>('/admin/smmlv').then(r => r.data),
+
+  vistaPreviaSmmlv: (smmlv: number, auxilio: number) =>
+    api.get<{ data: SmmlvVistaPrevia }>('/admin/smmlv/vista-previa', { params: { smmlv, auxilio } }).then(r => r.data),
+
+  crearSmmlv: (data: { desde: string; smmlv: number; auxilio: number }) =>
+    api.post<{ data: SmmlvVigencia[] }>('/admin/smmlv', data).then(r => r.data),
 
   listarPlanes: () =>
     api.get<{ data: PlanConfig[] }>('/admin/planes').then(r => r.data),

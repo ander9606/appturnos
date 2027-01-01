@@ -56,6 +56,41 @@ router.put(
   ctrl.actualizarPlan
 );
 
+// ── Salario mínimo (SMMLV) y auxilio de transporte ───────────────────────
+
+const validarSmmlv = [
+  body('smmlv').isInt({ min: 500_000, max: 20_000_000 }).toInt()
+    .withMessage('smmlv debe ser un entero entre 500.000 y 20.000.000'),
+  body('auxilio').isInt({ min: 0, max: 2_000_000 }).toInt()
+    .withMessage('auxilio debe ser un entero entre 0 y 2.000.000'),
+];
+
+// GET /api/admin/smmlv — vigencias (las del código y las agregadas aquí), de la más reciente a la más antigua
+router.get('/smmlv', verificarToken, verificarRol(SOLO_SUPER), ctrl.listarSmmlv);
+
+// GET /api/admin/smmlv/vista-previa?smmlv=&auxilio= — qué cambiaría, sin guardar nada
+router.get(
+  '/smmlv/vista-previa',
+  verificarToken,
+  verificarRol(SOLO_SUPER),
+  [
+    query('smmlv').isInt({ min: 500_000, max: 20_000_000 }).toInt(),
+    query('auxilio').isInt({ min: 0, max: 2_000_000 }).toInt(),
+  ],
+  validar,
+  ctrl.vistaPreviaSmmlv
+);
+
+// POST /api/admin/smmlv — agrega una vigencia (no se edita ni se borra) y avisa por correo a los admin_empresa
+router.post(
+  '/smmlv',
+  verificarToken,
+  verificarRol(SOLO_SUPER),
+  [body('desde').matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('desde debe ser AAAA-MM-DD'), ...validarSmmlv],
+  validar,
+  ctrl.crearSmmlv
+);
+
 // ── Empresas ──────────────────────────────────────────────────────────────
 
 // GET /api/admin/empresas

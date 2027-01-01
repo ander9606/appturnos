@@ -170,6 +170,7 @@ async function iniciar() {
   // Worker que despacha la cola de webhooks salientes hacia logiq360.
   require('./modules/integracion/integracion.worker').iniciarWorker();
   require('./modules/suscripciones/suscripcion.worker').iniciarWorker();
+  require('./modules/suscripciones/smmlv.worker').iniciarWorker();
   require('./modules/webhooks/wompi.worker').iniciarWorker();
   require('./modules/turnos/turnos.worker').iniciarWorker();
   require('./modules/nomina/registros/registros.worker').iniciarWorker();

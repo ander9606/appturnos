@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Building2, Users, Briefcase, Calendar, DollarSign, TrendingUp,
-  Plus, Search, ToggleLeft, ToggleRight, ChevronRight, Webhook, Link2, Tag, Percent,
+  Plus, Search, ToggleLeft, ToggleRight, ChevronRight, Webhook, Link2, Tag, Percent, Banknote,
 } from 'lucide-react';
 import { useReportesGlobales, useEmpresas, useCrearEmpresa, useCambiarEstadoEmpresa } from '../hooks/useAdmin';
 import type { EmpresaAdmin, MrrMes, RenovacionRiesgo } from '../types';
@@ -60,6 +60,13 @@ export function SuperAdminPage() {
           >
             <Tag size={13} />
             Planes y precios
+          </button>
+          <button
+            onClick={() => navigate('/admin/smmlv')}
+            className="mt-1 ml-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <Banknote size={13} />
+            Salario mínimo
           </button>
         </div>
 

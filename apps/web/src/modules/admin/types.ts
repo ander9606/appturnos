@@ -13,6 +13,28 @@ export interface PlanConfig {
   updated_at: string;
 }
 
+/** Vigencia del SMMLV y del auxilio de transporte (`origen: 'codigo'` = la base de constants.js, no editable). */
+export interface SmmlvVigencia {
+  desde: string;
+  smmlv: number;
+  auxilio: number;
+  origen: 'codigo' | 'super_admin';
+  avisado_at: string | null;
+  vigente_hoy: boolean;
+}
+
+export interface SmmlvVistaPrevia {
+  smmlv: number;
+  auxilio: number;
+  minimo_diario: number;
+  valor_hora_minima: number;
+  tope_auxilio: number;
+  desde_fondo_solidaridad: number;
+  empresas_a_avisar: number;
+  empresas_con_trabajadores_bajo_minimo: number;
+  trabajadores_bajo_minimo: number;
+}
+
 export type ActualizarPlanPayload = Pick<PlanConfig, 'precio_cop' | 'max_trabajadores' | 'incluidos' | 'precio_adicional_cop'>;
 
 /** Precio de un plan para `trabajadores` activos — espejo de montoSuscripcionCop (backend): 12 meses = precio anual. */

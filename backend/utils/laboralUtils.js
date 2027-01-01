@@ -26,11 +26,10 @@ const {
   DURACION_ALMUERZO_MIN,
   HORAS_MES_NOMINA,
   RECARGOS,
-  SMMLV_COP,
+  SMMLV_VIGENCIAS,
   DEDUCCION_SALUD,
   DEDUCCION_PENSION,
   FONDO_SOLIDARIDAD_TRAMOS,
-  SUBSIDIO_TRANSPORTE_COP,
   SUBSIDIO_TRANSPORTE_TOPE_SMMLV,
 } = require('../config/constants');
 
@@ -210,6 +209,36 @@ function vigenteEn(tabla, fecha) {
     ? aISODate(fecha)
     : fecha ? String(fecha).slice(0, 10) : new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Bogota' });
   return tabla.find((v) => v.desde <= iso);
+}
+
+/**
+ * Suma a la tabla base las filas de smmlv_vigencias (el super_admin las agrega cada enero).
+ * Si una `desde` coincide gana la de la tabla. Devuelve la lista del más reciente al más antiguo.
+ */
+function combinarVigencias(base, filas) {
+  const porDesde = new Map(base.map((v) => [v.desde, v]));
+  for (const f of filas) {
+    porDesde.set(f.desde, { desde: f.desde, smmlv: Number(f.smmlv), auxilio: Number(f.auxilio) });
+  }
+  return [...porDesde.values()].sort((a, b) => b.desde.localeCompare(a.desde));
+}
+
+// Vigencias activas: la base de constants.js hasta que smmlv.model.js cargue las de la tabla
+// (al arrancar, cada 5 min y al guardar una nueva). Lectura síncrona a propósito: los cálculos
+// de nómina son funciones puras y no esperan a la base de datos.
+let _smmlvVigencias = SMMLV_VIGENCIAS;
+function setSmmlvVigencias(filas) {
+  _smmlvVigencias = combinarVigencias(SMMLV_VIGENCIAS, filas);
+}
+
+/** { smmlv, auxilio } vigentes en `fecha` (sin fecha = hoy en Colombia). */
+function smmlvEn(fecha) {
+  return vigenteEn(_smmlvVigencias, fecha);
+}
+
+/** Salario mínimo diario (SMMLV ÷ 30, redondeado hacia arriba) vigente en `fecha`. */
+function salarioMinimoDiarioEn(fecha) {
+  return Math.ceil(smmlvEn(fecha).smmlv / 30);
 }
 
 /** Hora (0-23) en que empieza el trabajo nocturno en `fecha` (Ley 2466: 19 desde 25-dic-2025). */
@@ -528,12 +557,13 @@ function desglosarPagoNomina(desglose, valorHoraTrabajador, fecha, { salarioFijo
  * ARL y caja de compensación no se incluyen: en Colombia van 100% por
  * cuenta del empleador, no se descuentan del trabajador.
  * @param {number} ibc  Ingreso base de cotización (normalmente el pago bruto del período).
+ * @param {string|Date} [fecha]  Fecha que fija el SMMLV aplicable (fin del período); sin fecha = hoy.
  */
-function calcularDeducciones(ibc) {
+function calcularDeducciones(ibc, fecha) {
   const base = Number(ibc) || 0;
   const salud = base * DEDUCCION_SALUD;
 
-  const smmlvDevengados = base / SMMLV_COP;
+  const smmlvDevengados = base / smmlvEn(fecha).smmlv;
   const tramo = [...FONDO_SOLIDARIDAD_TRAMOS]
     .reverse()
     .find((t) => smmlvDevengados >= t.desdeSmmlv);
@@ -553,12 +583,14 @@ function calcularDeducciones(ibc) {
  * @param {number} diasConSubsidio  días comerciales del período (ver diasPagoPeriodo)
  *   menos los de ausencia/incapacidad/licencia/vacación — no hubo desplazamiento al
  *   trabajo esos días (ver liquidacion.service.js, dias_sin_subsidio).
+ * @param {string|Date} [fecha]  Fecha que fija el auxilio y el tope (fin del período); sin fecha = hoy.
  */
-function calcularSubsidioTransporte(salarioMensualEquivalente, diasConSubsidio) {
+function calcularSubsidioTransporte(salarioMensualEquivalente, diasConSubsidio, fecha) {
   const salario = Number(salarioMensualEquivalente) || 0;
-  if (salario <= 0 || salario > SMMLV_COP * SUBSIDIO_TRANSPORTE_TOPE_SMMLV) return 0;
+  const { smmlv, auxilio } = smmlvEn(fecha);
+  if (salario <= 0 || salario > smmlv * SUBSIDIO_TRANSPORTE_TOPE_SMMLV) return 0;
   // Multiplicar antes de dividir: 249095 / 30 * 30 da 249094.9999… en punto flotante.
-  return (SUBSIDIO_TRANSPORTE_COP * diasConSubsidio) / 30;
+  return (auxilio * diasConSubsidio) / 30;
 }
 
 /**
@@ -610,4 +642,8 @@ module.exports = {
   diasPagoPeriodo,
   calcularDeducciones,
   calcularSubsidioTransporte,
+  smmlvEn,
+  salarioMinimoDiarioEn,
+  combinarVigencias,
+  setSmmlvVigencias,
 };

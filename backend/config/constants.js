@@ -169,12 +169,18 @@ const COMPENSATORIO_PLAZO_DIAS = 28;
 
 // ── Descuentos de ley (solo aplican a empresas.tipo_contrato = 'laboral') ──
 
-// Salario mínimo mensual legal vigente. Cambia cada 1-ene por decreto del
-// Gobierno — actualizar aquí. Valor 2026 (Decreto 1469 de 2025).
-// ponytail: un solo valor vigente, no tabla por año — re-liquidar un período
-// de un año anterior usa el SMMLV actual para descuentos y auxilio de
-// transporte — upgrade path: tabla por vigencia como RECARGO_FESTIVO_VIGENCIAS.
-const SMMLV_COP = 1750905;
+// Salario mínimo mensual (SMMLV) y auxilio de transporte: tabla BASE por vigencia, del más
+// reciente al más antiguo. Aplica la primera fila cuya `desde` sea <= la fecha (ver
+// smmlvEn() en laboralUtils.js), así un período viejo se liquida con los valores de su época.
+// Cada enero el super_admin agrega la vigencia nueva desde web /admin/smmlv (tabla
+// smmlv_vigencias, migración 130): no hace falta tocar este archivo. Estas filas son el
+// respaldo si la tabla está vacía y lo que usan los tests.
+// 2026: Decreto 1469 (SMMLV) y 1470 (auxilio) de 2025.
+// ponytail: 2026 cubre también todo lo anterior (no hay clientes con períodos
+// previos) — upgrade path: agregar las filas de años anteriores si hacen falta.
+const SMMLV_VIGENCIAS = [
+  { desde: '0000-01-01', smmlv: 1750905, auxilio: 249095 },
+];
 
 // A cargo del trabajador (se descuentan de su pago). ARL y caja de
 // compensación NO se incluyen: en Colombia corren 100% por cuenta del
@@ -198,8 +204,6 @@ const FONDO_SOLIDARIDAD_TRAMOS = [
 // SMMLV). Aplica solo a contrato laboral, a trabajadores que devengan hasta
 // SUBSIDIO_TRANSPORTE_TOPE_SMMLV salarios mínimos. No es salario para efectos
 // de IBC — no se le calculan descuentos de salud/pensión.
-// Valor 2026 (Decreto 1470 de 2025).
-const SUBSIDIO_TRANSPORTE_COP = 249095;
 const SUBSIDIO_TRANSPORTE_TOPE_SMMLV = 2;
 
 // Seguridad de login
@@ -235,8 +239,6 @@ const TIPOS_CONTRATO = {
   PRESTACION_SERVICIOS: 'PRESTACION_SERVICIOS',
 };
 
-// Salario mínimo diario (SMMLV ÷ 30 días)
-const SALARIO_MINIMO_DIARIO_COP = Math.ceil(SMMLV_COP / 30);
 
 // Descuentos por turno: CST art. 113 — la multa no puede superar la quinta parte del
 // salario de un día. Aplicamos el tope al total de descuentos del turno (pendientes +
@@ -288,11 +290,10 @@ module.exports = {
   DURACION_ALMUERZO_MIN,
   HORAS_MES_NOMINA,
   COMPENSATORIO_PLAZO_DIAS,
-  SMMLV_COP,
+  SMMLV_VIGENCIAS,
   DEDUCCION_SALUD,
   DEDUCCION_PENSION,
   FONDO_SOLIDARIDAD_TRAMOS,
-  SUBSIDIO_TRANSPORTE_COP,
   SUBSIDIO_TRANSPORTE_TOPE_SMMLV,
   LOGIN,
   ESTADOS_TRABAJADOR_EMPRESA,
@@ -300,7 +301,6 @@ module.exports = {
   HORAS_CANCELACION_SIN_PENALIZACION,
   CALIFICACION_CANCELACION_TARDIA,
   TIPOS_CONTRATO,
-  SALARIO_MINIMO_DIARIO_COP,
   CONTRATOS_ACUMULATIVOS_LIMITE,
   CONTRATOS_ACUMULATIVOS_ALERTA,
   DESCUENTO_TURNO_TOPE_DIARIO_DIVISOR,

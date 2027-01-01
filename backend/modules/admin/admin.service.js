@@ -11,6 +11,9 @@ const { enviarEmail } = require('../../utils/mailer');
 const { plantillaCorreo, esc, tablaDatos } = require('../../utils/plantillaCorreo');
 const { ROLES } = require('../../config/constants');
 const { PlanesModel, CODIGOS_PLAN, montoSuscripcionCop } = require('../suscripciones/planes.model');
+const { SmmlvModel } = require('../suscripciones/smmlv.model');
+const { smmlvEn, combinarVigencias } = require('../../utils/laboralUtils');
+const { SMMLV_VIGENCIAS, HORAS_MES_NOMINA, SUBSIDIO_TRANSPORTE_TOPE_SMMLV } = require('../../config/constants');
 const EmpresasModel = require('../empresas/empresas.model');
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -167,6 +170,53 @@ const AdminService = {
 
   listarPlanes() {
     return PlanesModel.listar();
+  },
+
+  /** Vigencias vigentes hoy y anteriores: las del código (`origen: 'codigo'`) y las agregadas desde la pantalla. */
+  async listarSmmlv() {
+    const guardadas = await SmmlvModel.listar();
+    const vigentes = combinarVigencias(SMMLV_VIGENCIAS, guardadas);
+    const hoy = smmlvEn();
+    return vigentes.map((v) => ({
+      ...v,
+      origen: guardadas.some((g) => g.desde === v.desde) ? 'super_admin' : 'codigo',
+      avisado_at: guardadas.find((g) => g.desde === v.desde)?.avisado_at ?? null,
+      vigente_hoy: v.desde === hoy.desde,
+    }));
+  },
+
+  /** Lo derivado del SMMLV y el auxilio que se van a guardar, más cuánta gente toca — para confirmar antes de guardar. */
+  async vistaPreviaSmmlv(smmlv, auxilio) {
+    return {
+      smmlv, auxilio,
+      minimo_diario: Math.ceil(smmlv / 30),
+      valor_hora_minima: Math.round(smmlv / HORAS_MES_NOMINA),
+      tope_auxilio: smmlv * SUBSIDIO_TRANSPORTE_TOPE_SMMLV,
+      desde_fondo_solidaridad: smmlv * 4,
+      ...(await SmmlvModel.impacto(smmlv)),
+    };
+  },
+
+  /**
+   * Agrega una vigencia. Solo hacia adelante (`desde` posterior a la última): editar o insertar una fecha
+   * pasada cambiaría cómo se re-liquidan períodos ya cerrados. El correo lo despacha smmlv.worker.js.
+   */
+  async crearSmmlv({ desde, smmlv, auxilio }, usuarioId) {
+    if (Number.isNaN(Date.parse(`${desde}T00:00:00Z`)) || new Date(`${desde}T00:00:00Z`).toISOString().slice(0, 10) !== desde) {
+      throw new AppError('desde no es una fecha válida', 400);
+    }
+    const lejos = new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10);
+    if (desde > lejos) throw new AppError('desde no puede estar a más de un año', 400);
+    const ultima = combinarVigencias(SMMLV_VIGENCIAS, await SmmlvModel.listar())[0].desde;
+    if (desde <= ultima) {
+      throw new AppError(`desde debe ser posterior a la última vigencia (${ultima}): las anteriores no se modifican`, 409);
+    }
+    await SmmlvModel.crear({ desde, smmlv, auxilio }, usuarioId);
+    await SmmlvModel.cargarCache();
+    logger.info(`[smmlv] super_admin ${usuarioId} agregó vigencia ${desde}: smmlv=${smmlv} auxilio=${auxilio}`);
+    // El aviso por correo sale en segundo plano: no hace esperar a quien guarda.
+    require('../suscripciones/smmlv.worker').ciclo();
+    return AdminService.listarSmmlv();
   },
 
   async actualizarPlan(codigo, datos, usuarioId) {

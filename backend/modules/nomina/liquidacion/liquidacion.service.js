@@ -213,7 +213,7 @@ const LiquidacionService = {
       // Descuentos de ley: solo si la empresa contrata por nómina laboral.
       // Prestación de servicios se autoliquida — no calculamos ese descuento aquí.
       const deducciones = tipoContrato === 'laboral'
-        ? calcularDeducciones(total)
+        ? calcularDeducciones(total, periodo.fecha_fin)
         : { salud: 0, pension: 0, total: 0, neto: total };
 
       const otrosDescuentos = descuentosPorTrabajador.get(f.trabajador_id) ?? [];
@@ -225,7 +225,7 @@ const LiquidacionService = {
       const diasSinSubsidio = (Number(f.dias_sin_subsidio) || 0) + (vac.sinRegistro.get(f.trabajador_id) ?? 0);
       const diasConSubsidio = Math.max(0, diasPeriodo - diasSinSubsidio);
       const subsidioTransporte = tipoContrato === 'laboral'
-        ? redondear(calcularSubsidioTransporte(vh * HORAS_MES_NOMINA, diasConSubsidio))
+        ? redondear(calcularSubsidioTransporte(vh * HORAS_MES_NOMINA, diasConSubsidio, periodo.fecha_fin))
         : 0;
       const neto = redondear(sueldo + subsidioTransporte);
 
